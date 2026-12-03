@@ -1,0 +1,2094 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScaleStash — Controle de Bancada & Estoque de Plastimodelismo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Configuração de tema escuro e fontes do Tailwind CSS
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          },
+          colors: {
+            bench: {
+              950: '#070b12',
+              900: '#0d131f',
+              850: '#131c2e',
+              800: '#1a253b',
+              700: '#243350'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body class="bg-bench-950 text-slate-100 font-sans min-h-screen flex flex-col">
+  <!-- Cabeçalho principal -->
+  <header class="bg-bench-900/95 border-b border-slate-800/80 sticky top-0 z-30 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-sky-600/20 border border-sky-500/40 flex items-center justify-center text-sky-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold text-white tracking-tight">ScaleStash</h1>
+            <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">Workbench</span>
+          </div>
+          <p class="text-xs text-slate-400">Controle de Acervo, Tintas, Ferramentas &amp; Manuais</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="openUserManualPdf()" class="px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs sm:text-sm font-semibold transition">
+          Manual PDF
+        </button>
+        <button type="button" onclick="openSubjectsModal()" class="px-3 py-2 rounded-xl bg-bench-850 hover:bg-bench-800 text-slate-200 border border-slate-700 text-xs sm:text-sm font-semibold transition">
+          Temáticas
+        </button>
+        <button type="button" onclick="exportBackupJson()" class="px-3 py-2 rounded-xl bg-bench-850 hover:bg-bench-800 text-slate-200 border border-slate-700 text-xs sm:text-sm font-semibold transition">
+          Exportar JSON
+        </button>
+        <button type="button" onclick="document.getElementById('importJsonInput').click()" class="px-3 py-2 rounded-xl bg-bench-850 hover:bg-bench-800 text-slate-200 border border-slate-700 text-xs sm:text-sm font-semibold transition">
+          Importar
+        </button>
+        <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" onchange="importBackupJson(event)" />
+        <button type="button" onclick="openItemModal()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-sky-600/25 transition">
+          + Novo Item
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+    <!-- Indicadores principais (KPIs) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-bench-900 border border-slate-800/90 rounded-2xl p-4">
+        <div class="flex items-center justify-between text-xs font-mono text-slate-400 uppercase mb-2">
+          <span>Kits no Acervo</span>
+          <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 border border-sky-500/30">Kits</span>
+        </div>
+        <div id="statKits" class="text-2xl font-bold font-mono text-white">0</div>
+        <div id="statKitsSub" class="text-xs text-slate-400 mt-1">0 em montagem</div>
+      </div>
+
+      <div class="bg-bench-900 border border-slate-800/90 rounded-2xl p-4">
+        <div class="flex items-center justify-between text-xs font-mono text-slate-400 uppercase mb-2">
+          <span>Tintas &amp; Vernizes</span>
+          <span class="px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30">Tintas</span>
+        </div>
+        <div id="statPaints" class="text-2xl font-bold font-mono text-white">0</div>
+        <div class="text-xs text-slate-400 mt-1">Frascos catalogados</div>
+      </div>
+
+      <div class="bg-bench-900 border border-slate-800/90 rounded-2xl p-4">
+        <div class="flex items-center justify-between text-xs font-mono text-slate-400 uppercase mb-2">
+          <span>Equip. &amp; Referências</span>
+          <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">Bancada</span>
+        </div>
+        <div id="statTools" class="text-2xl font-bold font-mono text-white">0</div>
+        <div class="text-xs text-slate-400 mt-1">Aerógrafos, ferramentas e livros</div>
+      </div>
+
+      <div class="bg-bench-900 border border-slate-800/90 rounded-2xl p-4">
+        <div class="flex items-center justify-between text-xs font-mono text-slate-400 uppercase mb-2">
+          <span>Valor do Acervo</span>
+          <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">US$</span>
+        </div>
+        <div id="statTotalUsd" class="text-2xl font-bold font-mono text-emerald-400">US$ 0.00</div>
+        <div id="statFilteredUsd" class="text-xs text-slate-400 mt-1">Exibindo: US$ 0.00</div>
+      </div>
+    </section>
+
+    <!-- Relação por Status -->
+    <section class="bg-bench-900 border border-slate-800/90 rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-white">Relação dos Itens em Estoque por Status</h2>
+          <p class="text-xs text-slate-400">Clique em um status para filtrar ou exporte a relação selecionada em PDF</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="exportStatusPdf()" class="px-3 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-xs font-semibold transition">
+            <span id="lblExportStatusPdf">Exportar PDF (Todos os Status)</span>
+          </button>
+          <button type="button" onclick="toggleStatusReport()" class="px-3 py-2 rounded-xl bg-bench-850 hover:bg-bench-800 text-slate-200 border border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition">
+            <span id="lblToggleStatusReport">Ver Relação Detalhada</span>
+            <svg id="iconToggleStatusReport" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="statusSummaryGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5"></div>
+      <div id="statusDetailedReport" class="hidden space-y-3 pt-2 border-t border-slate-800/80"></div>
+    </section>
+
+    <!-- Abas de Categoria -->
+    <section>
+      <div id="categoryTabs" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+    </section>
+
+    <!-- Barra de Busca e Filtros -->
+    <section class="bg-bench-900 border border-slate-800/90 rounded-2xl p-3.5 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      <div class="flex-1">
+        <input
+          type="text"
+          id="searchInput"
+          oninput="renderItems()"
+          placeholder="Buscar por nome, fabricante, código (ex: 8768, POL939, 519)..."
+          class="w-full bg-bench-950 border border-slate-800 focus:border-sky-500 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none"
+        />
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="statusFilter" onchange="onStatusFilterChange()" class="bg-bench-950 border border-slate-800 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-200 outline-none">
+          <option value="all">Todos os Status</option>
+          <option value="Na Caixa (Stash)">Na Caixa (Stash)</option>
+          <option value="Em Montagem">Em Montagem</option>
+          <option value="Concluído">Concluído</option>
+          <option value="Em Uso / Disponível">Em Uso / Disponível</option>
+          <option value="Reposição Necessária">Reposição Necessária</option>
+          <option value="Indisponível">Indisponível</option>
+          <option value="Lista de Desejos">Lista de Desejos</option>
+        </select>
+
+        <select id="sortSelect" onchange="renderItems()" class="bg-bench-950 border border-slate-800 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-200 outline-none">
+          <option value="newest">Mais Recentes</option>
+          <option value="name">Nome (A–Z)</option>
+          <option value="brand">Fabricante (A–Z)</option>
+          <option value="priceDesc">Maior Valor (US$)</option>
+          <option value="priceAsc">Menor Valor (US$)</option>
+        </select>
+
+        <div class="flex items-center gap-1 bg-bench-950 border border-slate-800 rounded-xl p-1">
+          <button type="button" id="btnViewGrid" onclick="setViewMode('grid')" title="Grade" class="p-1.5 rounded bg-sky-600 text-white transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+            </svg>
+          </button>
+          <button type="button" id="btnViewList" onclick="setViewMode('list')" title="Lista" class="p-1.5 rounded text-slate-400 hover:text-white transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lista / Grade de Itens -->
+    <section id="itemsContainer"></section>
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="bg-bench-900 border-t border-slate-800/80 py-4 px-4 mt-10">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+      <span>ScaleStash — Armazenamento local via IndexedDB (100% compatível com navegadores)</span>
+      <span class="font-semibold text-slate-300">Desenvolvido por Erik Prata</span>
+    </div>
+  </footer>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl border text-xs sm:text-sm font-semibold shadow-xl"></div>
+
+  <!-- Modal Cadastro / Edição -->
+  <div id="itemModal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-xs overflow-y-auto p-4">
+    <div class="max-w-3xl mx-auto my-6 bg-bench-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h2 id="itemModalTitle" class="text-base sm:text-lg font-bold text-white">Cadastrar Novo Item</h2>
+        <button type="button" onclick="closeItemModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <form id="itemForm" onsubmit="saveItem(event)" class="p-5 space-y-4">
+        <input type="hidden" id="itemId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Categoria *</label>
+            <select id="itemCategory" onchange="updateDynamicFields()" required class="w-full bg-bench-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none"></select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Status / Situação *</label>
+            <select id="itemStatus" required class="w-full bg-bench-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none">
+              <option value="Na Caixa (Stash)">Na Caixa (Stash)</option>
+              <option value="Em Montagem">Em Montagem</option>
+              <option value="Concluído">Concluído</option>
+              <option value="Em Uso / Disponível">Em Uso / Disponível</option>
+              <option value="Reposição Necessária">Reposição Necessária</option>
+              <option value="Indisponível">Indisponível</option>
+              <option value="Lista de Desejos">Lista de Desejos</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Nome / Descrição do Item *</label>
+            <input type="text" id="itemName" required placeholder="Ex: U.S.S. Enterprise NCC-1701-E" class="w-full bg-bench-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Código / Referência</label>
+            <input type="text" id="itemCode" placeholder="Ex: 8768, 519" class="w-full bg-bench-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Fabricante / Marca *</label>
+            <input type="text" id="itemBrand" required placeholder="Ex: Tamiya, AMT, Acrilex" class="w-full bg-bench-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Quantidade *</label>
+            <input type="number" id="itemQty" min="0" step="1" value="1" required class="w-full bg-bench-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Valor Unitário (US$) *</label>
+            <input type="number" id="itemPrice" min="0" step="0.01" value="0.00" required class="w-full bg-bench-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono outline-none" />
+          </div>
+        </div>
+
+        <!-- Campos Dinâmicos por Categoria -->
+        <div id="dynamicFieldsContainer" class="bg-bench-950/80 border border-slate-800/90 rounded-xl p-4 space-y-3"></div>
+
+        <!-- Observações -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Observações / Notas Técnicas</label>
+          <textarea id="itemNotes" rows="3" placeholder="Diluição, referências, peças faltantes, iluminação..." class="w-full bg-bench-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none"></textarea>
+        </div>
+
+        <!-- Capa e Manuais -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-bench-950 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Arte da Capa / Foto do Item</span>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btnPreviewCoverForm" onclick="openCoverLightbox(currentCoverDataUrl, document.getElementById('itemName')?.value || 'Arte da Capa')" class="hidden text-xs text-sky-400 hover:text-sky-300 font-semibold">Ampliar</button>
+                <button type="button" onclick="removeCoverPreview()" class="text-xs text-rose-400 hover:text-rose-300">Remover</button>
+              </div>
+            </div>
+            <div id="coverPreviewBox" onclick="if(currentCoverDataUrl) openCoverLightbox(currentCoverDataUrl, document.getElementById('itemName')?.value || 'Arte da Capa')" class="h-36 bg-bench-900 border border-dashed border-slate-700 rounded-lg flex items-center justify-center overflow-hidden text-xs text-slate-500 cursor-pointer">
+              Nenhuma imagem selecionada
+            </div>
+            <input type="file" id="coverFileInput" accept="image/*" onchange="handleCoverSelect(event)" class="block w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-600/20 file:text-sky-300 hover:file:bg-sky-600/30" />
+          </div>
+
+          <div class="bg-bench-950 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+            <span class="block text-xs font-bold uppercase tracking-wider text-slate-300">Roteiros de Montagem &amp; Manuais</span>
+            <input type="file" id="manualsFileInput" accept=".pdf,image/*" multiple onchange="handleManualsSelect(event)" class="block w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-600/20 file:text-amber-300 hover:file:bg-amber-600/30" />
+            <div id="manualsList" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeItemModal()" class="px-4 py-2 rounded-xl bg-bench-850 hover:bg-bench-800 text-slate-300 text-sm font-semibold transition">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold transition">Salvar no Acervo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Detalhes -->
+  <div id="detailModal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-xs overflow-y-auto p-4">
+    <div class="max-w-3xl mx-auto my-6 bg-bench-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="text-base sm:text-lg font-bold text-white">Detalhes do Item</h2>
+        <button type="button" onclick="closeDetailModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div id="detailContent" class="p-5"></div>
+    </div>
+  </div>
+
+  <!-- Modal Ampliar Capa / Arte -->
+  <div id="coverLightboxModal" onclick="if(event.target === this) closeCoverLightbox()" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="max-w-4xl w-full bg-bench-900 border border-slate-700 rounded-2xl overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-3">
+        <h3 id="coverLightboxTitle" class="text-sm sm:text-base font-bold text-white truncate">Visualização da Arte</h3>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="coverLightboxDownload" href="#" download="arte-capa.jpg" class="px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/30 text-xs font-semibold transition">
+            Baixar Imagem
+          </a>
+          <button type="button" onclick="closeCoverLightbox()" class="text-slate-400 hover:text-white text-xl leading-none px-1">&times;</button>
+        </div>
+      </div>
+      <div class="bg-bench-950 p-4 flex items-center justify-center max-h-[78vh] overflow-auto">
+        <img id="coverLightboxImg" src="" alt="Arte ampliada" class="max-w-full max-h-[70vh] object-contain rounded-lg" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Gerenciar Temáticas -->
+  <div id="subjectsModal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-xs overflow-y-auto p-4">
+    <div class="max-w-xl mx-auto my-10 bg-bench-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <h2 class="text-base sm:text-lg font-bold text-white">Temáticas / Categorias de Kits</h2>
+          <span id="subjectsCountBadge" class="text-xs font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">0</span>
+        </div>
+        <button type="button" onclick="closeSubjectsModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <form onsubmit="addSubjectType(event)" class="flex items-center gap-2">
+          <input
+            type="text"
+            id="newSubjectInput"
+            placeholder="Ex: Aviação Civil, Dioramas, Mecha / Gundam..."
+            class="flex-1 bg-bench-950 border border-slate-800 focus:border-sky-500 rounded-xl px-3.5 py-2 text-sm text-white outline-none"
+          />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold transition">
+            Adicionar
+          </button>
+        </form>
+
+        <div id="subjectsListContainer" class="space-y-2 max-h-72 overflow-y-auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Configuração do banco local IndexedDB
+    const DB_NAME = 'ScaleStashDB_v1';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'items';
+    let dbInstance = null;
+
+    // Formata valores numéricos em Dólares Americanos (US$)
+    function formatUSD(val) {
+      const num = Number(val) || 0;
+      return `US$ ${num.toFixed(2)}`;
+    }
+
+    // Escapa caracteres especiais para prevenir XSS em strings inseridas no DOM
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let toastTimeout = null;
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl border text-xs sm:text-sm font-semibold shadow-xl ${
+        type === 'error'
+          ? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+          : 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200'
+      }`;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3200);
+    }
+
+    // Converte Blob/File em Data URL (Base64) para armazenamento persistente no IndexedDB
+    function blobToDataUrl(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error || new Error('Falha ao converter arquivo'));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    // Abre ou inicializa o banco IndexedDB
+    function openDb() {
+      return new Promise((resolve, reject) => {
+        if (dbInstance) return resolve(dbInstance);
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (event) => {
+          const db = event.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        request.onsuccess = (event) => {
+          dbInstance = event.target.result;
+          resolve(dbInstance);
+        };
+        request.onerror = (event) => {
+          reject(event.target.error || new Error('Erro ao abrir IndexedDB'));
+        };
+      });
+    }
+
+    async function dbGetAll() {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbPut(item) {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.put(item);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbDelete(id) {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.delete(id);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    // Dados iniciais caso o banco esteja completamente vazio na primeira execução
+    const DEMO_ITEMS = [
+      {
+        id: 'demo-kit-1',
+        category: 'kits',
+        status: 'Em Montagem',
+        name: 'U.S.S. Enterprise NCC-1701-E',
+        brand: 'AMT / Round 2',
+        code: '8768',
+        qty: 1,
+        price: 54.90,
+        meta: {
+          scalematesUrl: 'https://www.scalemates.com/kits/amt-8768-uss-enterprise-ncc-1701-e--963368',
+          scale: '1/1400',
+          subjectType: 'Ficção Científica / Espacial',
+          releaseYear: '2014'
+        },
+        notes: 'Projeto com planejamento de iluminação interna por LEDs.',
+        coverImage: null,
+        manuals: [],
+        updatedAt: Date.now() - 86400000 * 3
+      },
+      {
+        id: 'demo-paint-1',
+        category: 'tintas',
+        status: 'Em Uso / Disponível',
+        name: 'Branco Fosco / Off-White',
+        brand: 'Acrilex',
+        code: '519',
+        qty: 2,
+        price: 2.50,
+        meta: {
+          paintType: 'Acrílica Base Água',
+          finish: 'Fosco (Matt)',
+          colorHex: '#f1f5f9',
+          remainingPct: 80
+        },
+        notes: 'Diluir com água/vidrex ou thinner acrílico para uso no aerógrafo.',
+        coverImage: null,
+        manuals: [],
+        updatedAt: Date.now() - 86400000 * 2
+      },
+      {
+        id: 'demo-tool-1',
+        category: 'aerografos',
+        status: 'Em Uso / Disponível',
+        name: 'Aerógrafo Dupla Ação Gravidade 0.3mm',
+        brand: 'Steula / Harder',
+        code: 'BC-60B',
+        qty: 1,
+        price: 48.00,
+        meta: {
+          nozzleSize: '0.3mm',
+          feedType: 'Gravidade'
+        },
+        notes: 'Limpeza completa após cada sessão de pintura.',
+        coverImage: null,
+        manuals: [],
+        updatedAt: Date.now() - 86400000
+      }
+    ];
+
+    async function seedDemoDataIfEmpty() {
+      const existing = await dbGetAll();
+      if (existing.length === 0) {
+        for (const item of DEMO_ITEMS) {
+          await dbPut(item);
+        }
+      }
+      return await dbGetAll();
+    }
+
+    const CATEGORIES = [
+      { id: 'all', label: 'Todos os Itens', short: 'Todos' },
+      { id: 'kits', label: 'Kits de Plastimodelismo', short: 'Kits' },
+      { id: 'tintas', label: 'Tintas Acrílicas, Ducos e Vernizes', short: 'Tintas & Vernizes' },
+      { id: 'aerografos', label: 'Aerógrafos', short: 'Aerógrafos' },
+      { id: 'compressores', label: 'Compressores', short: 'Compressores' },
+      { id: 'pinceis', label: 'Pincéis', short: 'Pincéis' },
+      { id: 'ferramentas', label: 'Ferramentas', short: 'Ferramentas' },
+      { id: 'livros', label: 'Livros', short: 'Livros' },
+      { id: 'manuais', label: 'Roteiros e Manuais de Montagem', short: 'Roteiros & Manuais' }
+    ];
+
+    const STATUS_LIST = [
+      { value: 'Na Caixa (Stash)', short: 'Na Caixa', dot: 'bg-sky-400' },
+      { value: 'Em Montagem', short: 'Em Montagem', dot: 'bg-amber-400' },
+      { value: 'Concluído', short: 'Concluído', dot: 'bg-emerald-400' },
+      { value: 'Em Uso / Disponível', short: 'Em Uso / Disp.', dot: 'bg-teal-400' },
+      { value: 'Reposição Necessária', short: 'Reposição', dot: 'bg-orange-400' },
+      { value: 'Indisponível', short: 'Indisponível', dot: 'bg-rose-500' },
+      { value: 'Lista de Desejos', short: 'Desejos', dot: 'bg-purple-400' }
+    ];
+
+    const DEFAULT_SUBJECT_TYPES = [
+      'Aviação Militar',
+      'Ficção Científica / Espacial',
+      'Militaria / Blindados',
+      'Automóveis / Motos',
+      'Naval / Embarcações',
+      'Figuras / Miniaturas'
+    ];
+
+    const SUBJECTS_STORAGE_KEY = 'scalestash_subject_types_v1';
+    let subjectTypes = [];
+
+    function loadSubjectTypes() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SUBJECTS_STORAGE_KEY));
+        if (Array.isArray(saved) && saved.length > 0) {
+          subjectTypes = saved;
+        } else {
+          subjectTypes = [...DEFAULT_SUBJECT_TYPES];
+          saveSubjectTypes();
+        }
+      } catch (e) {
+        subjectTypes = [...DEFAULT_SUBJECT_TYPES];
+      }
+      allItems.forEach(item => {
+        const st = item.meta && item.meta.subjectType;
+        if (st && !subjectTypes.includes(st)) {
+          subjectTypes.push(st);
+        }
+      });
+    }
+
+    function saveSubjectTypes() {
+      localStorage.setItem(SUBJECTS_STORAGE_KEY, JSON.stringify(subjectTypes));
+    }
+
+    function openSubjectsModal() {
+      renderSubjectsList();
+      document.getElementById('subjectsModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('newSubjectInput')?.focus(), 50);
+    }
+
+    function closeSubjectsModal() {
+      document.getElementById('subjectsModal').classList.add('hidden');
+    }
+
+    function addSubjectType(event) {
+      event.preventDefault();
+      const input = document.getElementById('newSubjectInput');
+      const val = input.value.trim();
+      if (!val) return;
+
+      const exists = subjectTypes.some(s => s.toLowerCase() === val.toLowerCase());
+      if (exists) {
+        showToast('Esta temática/categoria já está cadastrada.', 'error');
+        return;
+      }
+
+      subjectTypes.push(val);
+      saveSubjectTypes();
+      input.value = '';
+      renderSubjectsList();
+      refreshKitSubjectSelectIfOpen(val);
+      showToast(`Temática "${val}" incluída com sucesso!`, 'success');
+    }
+
+    function removeSubjectType(index) {
+      const target = subjectTypes[index];
+      if (!target) return;
+      if (DEFAULT_SUBJECT_TYPES.includes(target)) {
+        showToast('Temáticas padrão do sistema não podem ser excluídas.', 'error');
+        return;
+      }
+      subjectTypes.splice(index, 1);
+      saveSubjectTypes();
+      renderSubjectsList();
+      refreshKitSubjectSelectIfOpen();
+      showToast(`Temática "${target}" removida.`, 'success');
+    }
+
+    function refreshKitSubjectSelectIfOpen(selectedValue = null) {
+      const sel = document.getElementById('meta_subjectType');
+      if (!sel) return;
+      const currentVal = selectedValue || sel.value;
+      sel.innerHTML = buildSubjectOptionsHtml(currentVal);
+    }
+
+    function buildSubjectOptionsHtml(selectedVal = '') {
+      const list = [...subjectTypes];
+      if (selectedVal && !list.includes(selectedVal)) {
+        list.push(selectedVal);
+      }
+      return list.map(st =>
+        `<option value="${escapeHtml(st)}" ${selectedVal === st ? 'selected' : ''}>${escapeHtml(st)}</option>`
+      ).join('');
+    }
+
+    function renderSubjectsList() {
+      const container = document.getElementById('subjectsListContainer');
+      const badge = document.getElementById('subjectsCountBadge');
+      if (!container) return;
+
+      badge.textContent = subjectTypes.length;
+      container.innerHTML = subjectTypes.map((st, idx) => {
+        const isDefault = DEFAULT_SUBJECT_TYPES.includes(st);
+        const usageCount = allItems.filter(i => i.category === 'kits' && i.meta?.subjectType === st).length;
+        return `
+          <div class="flex items-center justify-between gap-2 bg-bench-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full ${isDefault ? 'bg-sky-400' : 'bg-purple-400'} shrink-0"></span>
+              <span class="text-slate-200 font-medium truncate">${escapeHtml(st)}</span>
+              ${isDefault ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">Padrão</span>` : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/25 shrink-0">Personalizada</span>`}
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="text-[11px] font-mono text-slate-500">${usageCount} kit(s)</span>
+              ${!isDefault ? `
+                <button type="button" onclick="removeSubjectType(${idx})" class="text-rose-400 hover:text-rose-300 font-semibold transition">Excluir</button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    let activeCategory = 'all';
+    let viewMode = 'grid';
+    let isStatusReportOpen = false;
+    let allItems = [];
+    let currentCoverDataUrl = null;
+    let currentManuals = [];
+
+    function getCategoryLabel(catId) {
+      return CATEGORIES.find(c => c.id === catId)?.label || catId;
+    }
+
+    function getStatusBadgeClass(status) {
+      switch (status) {
+        case 'Na Caixa (Stash)': return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+        case 'Em Montagem': return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+        case 'Concluído': return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+        case 'Em Uso / Disponível': return 'bg-teal-500/15 text-teal-300 border-teal-500/30';
+        case 'Reposição Necessária': return 'bg-orange-500/15 text-orange-300 border-orange-500/30';
+        case 'Indisponível': return 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+        case 'Lista de Desejos': return 'bg-purple-500/15 text-purple-300 border-purple-500/30';
+        default: return 'bg-slate-700/40 text-slate-300 border-slate-600/40';
+      }
+    }
+
+    function buildScalematesUrl(item) {
+      if (item?.meta?.scalematesUrl) return item.meta.scalematesUrl;
+      const q = encodeURIComponent(`${item?.brand || ''} ${item?.code || ''} ${item?.name || ''}`.trim());
+      return `https://www.scalemates.com/search.php?q=${q}`;
+    }
+
+    function searchScalematesFromForm() {
+      const urlField = document.getElementById('meta_scalematesUrl')?.value?.trim();
+      if (urlField) {
+        window.open(urlField, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      const brand = document.getElementById('itemBrand')?.value?.trim() || '';
+      const code = document.getElementById('itemCode')?.value?.trim() || '';
+      const name = document.getElementById('itemName')?.value?.trim() || '';
+      const q = encodeURIComponent(`${brand} ${code} ${name}`.trim() || 'plastimodelismo');
+      window.open(`https://www.scalemates.com/search.php?q=${q}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function setSmFeedback(msg, isError = false) {
+      const box = document.getElementById('smImportFeedback');
+      if (!box) return;
+      box.classList.remove('hidden');
+      box.className = `text-xs rounded-lg p-2.5 border ${isError ? 'bg-rose-950/50 border-rose-500/40 text-rose-200' : 'bg-sky-950/40 border-sky-500/30 text-sky-200'}`;
+      box.textContent = msg;
+    }
+
+    function extractDataFromScalematesUrl(rawUrl) {
+      try {
+        const parsed = new URL(rawUrl);
+        const slug = parsed.pathname.split('/').filter(Boolean).pop() || '';
+        const cleanSlug = slug.replace(/--\d+$/, '');
+        const parts = cleanSlug.split('-').filter(Boolean);
+        let scale = '';
+        for (let i = 0; i < parts.length - 1; i++) {
+          if (/^\d{1,3}$/.test(parts[i]) && /^\d{1,4}$/.test(parts[i + 1])) {
+            scale = `1/${parts[i + 1]}`;
+            break;
+          }
+        }
+        const brand = parts[0] ? parts[0].charAt(0).toUpperCase() + parts[0].slice(1) : '';
+        const code = parts[1] && /^[a-z0-9-]+$/i.test(parts[1]) ? parts[1].toUpperCase() : '';
+        const titleWords = parts.slice(2).map(w => w.charAt(0).toUpperCase() + w.slice(1));
+        return {
+          brand,
+          code,
+          scale,
+          name: titleWords.join(' ')
+        };
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function resolveScalematesAssetUrl(href) {
+      if (!href) return '';
+      if (href.startsWith('http://') || href.startsWith('https://')) return href;
+      if (href.startsWith('//')) return 'https:' + href;
+      if (href.startsWith('/')) return 'https://www.scalemates.com' + href;
+      return 'https://www.scalemates.com/' + href;
+    }
+
+    async function tryFetchImageAsDataUrl(imgUrl) {
+      if (!imgUrl) return null;
+      const proxies = [
+        (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+        (u) => `https://corsproxy.io/?${encodeURIComponent(u)}`
+      ];
+      for (const makeProxy of proxies) {
+        try {
+          const resp = await fetch(makeProxy(imgUrl));
+          if (!resp.ok) continue;
+          const blob = await resp.blob();
+          if (blob && blob.size > 200 && blob.type.startsWith('image/')) {
+            return await blobToDataUrl(blob);
+          }
+        } catch (e) {
+          // Tenta próximo proxy caso ocorra bloqueio de rede/CORS
+        }
+      }
+      return imgUrl;
+    }
+
+    async function tryFetchPdfAsManual(pdfUrl) {
+      const fileName = decodeURIComponent(pdfUrl.split('/').pop()?.split('?')[0] || 'manual-scalemates.pdf');
+      const proxies = [
+        (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+        (u) => `https://corsproxy.io/?${encodeURIComponent(u)}`
+      ];
+      for (const makeProxy of proxies) {
+        try {
+          const resp = await fetch(makeProxy(pdfUrl));
+          if (!resp.ok) continue;
+          const blob = await resp.blob();
+          if (blob && blob.size > 500) {
+            const dataUrl = await blobToDataUrl(blob);
+            return {
+              id: 'doc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              name: fileName.endsWith('.pdf') ? fileName : fileName + '.pdf',
+              type: 'application/pdf',
+              size: blob.size,
+              dataUrl
+            };
+          }
+        } catch (e) {
+          // Tenta próximo proxy
+        }
+      }
+      return {
+        id: 'doc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        name: fileName.endsWith('.pdf') ? fileName : fileName + '.pdf',
+        type: 'application/pdf',
+        size: 0,
+        externalUrl: pdfUrl
+      };
+    }
+
+    async function parseScalematesHtmlAndAttach(htmlText, fallbackUrl = '') {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlText, 'text/html');
+
+      const ogTitle = doc.querySelector('meta[property="og:title"]')?.getAttribute('content')?.trim() || '';
+      const pageTitle = doc.querySelector('title')?.textContent?.trim() || ogTitle;
+      const ogImage = doc.querySelector('meta[property="og:image"]')?.getAttribute('content')?.trim() || '';
+
+      const bodyText = doc.body?.innerText || '';
+      const scaleMatch = bodyText.match(/\b1[:/](\d{2,4})\b/);
+      const yearMatch = bodyText.match(/\b(19\d{2}|20\d{2})\b/);
+
+      if (pageTitle) {
+        const cleanedTitle = pageTitle.replace(/\s*\|\s*Scalemates.*$/i, '').trim();
+        const nameInput = document.getElementById('itemName');
+        if (nameInput && cleanedTitle) nameInput.value = cleanedTitle;
+      }
+
+      const scaleInput = document.getElementById('meta_scale');
+      if (scaleInput && scaleMatch) {
+        scaleInput.value = `1/${scaleMatch[1]}`;
+      }
+
+      const yearInput = document.getElementById('meta_releaseYear');
+      if (yearInput && yearMatch) {
+        yearInput.value = yearMatch[1];
+      }
+
+      let attachedDocsCount = 0;
+      const pdfLinks = Array.from(doc.querySelectorAll('a[href*=".pdf"]'))
+        .map(a => resolveScalematesAssetUrl(a.getAttribute('href')))
+        .filter((v, idx, arr) => v && arr.indexOf(v) === idx);
+
+      for (const pdfUrl of pdfLinks.slice(0, 4)) {
+        const manualObj = await tryFetchPdfAsManual(pdfUrl);
+        const alreadyExists = currentManuals.some(m => m.name === manualObj.name || (m.externalUrl && m.externalUrl === manualObj.externalUrl));
+        if (!alreadyExists) {
+          currentManuals.push(manualObj);
+          attachedDocsCount++;
+        }
+      }
+      if (attachedDocsCount > 0) {
+        renderFormManualsList();
+      }
+
+      let coverSaved = false;
+      if (ogImage) {
+        const resolvedImg = resolveScalematesAssetUrl(ogImage);
+        currentCoverDataUrl = await tryFetchImageAsDataUrl(resolvedImg);
+        updateCoverPreviewUI();
+        coverSaved = true;
+      }
+
+      setSmFeedback(
+        `Dados processados${fallbackUrl ? '' : ' do HTML'}: ${coverSaved ? 'capa carregada' : 'capa não encontrada'} • ${attachedDocsCount} manual(is) PDF anexado(s) em "Roteiros de Montagem & Manuais".`,
+        false
+      );
+    }
+
+    async function importFromScalematesLink() {
+      const urlInput = document.getElementById('meta_scalematesUrl');
+      const rawUrl = urlInput?.value?.trim() || '';
+      if (!rawUrl) {
+        setSmFeedback('Informe o link completo do kit no scalemates.com antes de importar.', true);
+        return;
+      }
+
+      const urlInfo = extractDataFromScalematesUrl(rawUrl);
+      if (urlInfo.brand && !document.getElementById('itemBrand').value.trim()) {
+        document.getElementById('itemBrand').value = urlInfo.brand;
+      }
+      if (urlInfo.code && !document.getElementById('itemCode').value.trim()) {
+        document.getElementById('itemCode').value = urlInfo.code;
+      }
+      if (urlInfo.scale && document.getElementById('meta_scale') && !document.getElementById('meta_scale').value.trim()) {
+        document.getElementById('meta_scale').value = urlInfo.scale;
+      }
+      if (urlInfo.name && !document.getElementById('itemName').value.trim()) {
+        document.getElementById('itemName').value = urlInfo.name;
+      }
+
+      setSmFeedback('Consultando página do kit no Scalemates para buscar capa e manual PDF...', false);
+
+      const proxies = [
+        (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+        (u) => `https://corsproxy.io/?${encodeURIComponent(u)}`
+      ];
+
+      for (const makeProxy of proxies) {
+        try {
+          const resp = await fetch(makeProxy(rawUrl));
+          if (resp.ok) {
+            const html = await resp.text();
+            if (html && html.length > 500) {
+              await parseScalematesHtmlAndAttach(html, rawUrl);
+              return;
+            }
+          }
+        } catch (e) {
+          // Cai no fallback manual de HTML colado
+        }
+      }
+
+      document.getElementById('smFallbackHtmlBox')?.classList.remove('hidden');
+      setSmFeedback(
+        'O navegador bloqueou a leitura direta do site externo. Abra o link do Scalemates, pressione Ctrl+U, depois Ctrl+A, Ctrl+C e cole no campo abaixo para extrair capa e manual PDF.',
+        true
+      );
+    }
+
+    async function processPastedScalematesHtml() {
+      const htmlText = document.getElementById('smPastedHtmlInput')?.value?.trim() || '';
+      if (!htmlText) {
+        setSmFeedback('Cole o código-fonte HTML da página do kit antes de clicar em Extrair.', true);
+        return;
+      }
+      await parseScalematesHtmlAndAttach(htmlText);
+    }
+
+    // Abre o modal ampliado para visualizar e baixar a arte da capa
+    function openCoverLightbox(src, title = 'Arte da Capa') {
+      if (!src) return;
+      const modal = document.getElementById('coverLightboxModal');
+      const img = document.getElementById('coverLightboxImg');
+      const titleEl = document.getElementById('coverLightboxTitle');
+      const dlLink = document.getElementById('coverLightboxDownload');
+      if (!modal || !img) return;
+
+      img.src = src;
+      if (titleEl) titleEl.textContent = title;
+      if (dlLink) {
+        dlLink.href = src;
+        const safeSlug = (title || 'arte-capa').toLowerCase().replace(/[^a-z0-9-_]+/g, '-').replace(/^-|-$/g, '') || 'arte-capa';
+        dlLink.download = `${safeSlug}.jpg`;
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeCoverLightbox() {
+      const modal = document.getElementById('coverLightboxModal');
+      const img = document.getElementById('coverLightboxImg');
+      if (modal) modal.classList.add('hidden');
+      if (img) img.src = '';
+    }
+
+    // Dispara o download de um manual/PDF anexado (seja Data URL local ou URL externa)
+    async function downloadManualDoc(docId, source = 'form') {
+      const pool = source === 'form'
+        ? currentManuals
+        : allItems.flatMap(i => Array.isArray(i.manuals) ? i.manuals : []);
+      const doc = pool.find(m => m.id === docId);
+      if (!doc) return;
+
+      const fileName = doc.name || 'manual.pdf';
+      if (doc.dataUrl) {
+        const a = document.createElement('a');
+        a.href = doc.dataUrl;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast(`Download iniciado: ${fileName}`, 'success');
+        return;
+      }
+
+      if (doc.externalUrl) {
+        try {
+          const proxies = [
+            (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+            (u) => `https://corsproxy.io/?${encodeURIComponent(u)}`
+          ];
+          for (const makeProxy of proxies) {
+            try {
+              const resp = await fetch(makeProxy(doc.externalUrl));
+              if (!resp.ok) continue;
+              const blob = await resp.blob();
+              if (blob && blob.size > 500) {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1500);
+                showToast(`Download concluído: ${fileName}`, 'success');
+                return;
+              }
+            } catch (e) {
+              // Tenta próximo proxy
+            }
+          }
+        } catch (err) {
+          // Fallback para abertura direta em nova aba
+        }
+        window.open(doc.externalUrl, '_blank', 'noopener,noreferrer');
+        showToast('Abrindo PDF externo para salvar...', 'success');
+      }
+    }
+
+    // Abre o manual/PDF em nova aba para visualização direta no navegador
+    function openManualDoc(docId, source = 'form') {
+      const pool = source === 'form'
+        ? currentManuals
+        : allItems.flatMap(i => Array.isArray(i.manuals) ? i.manuals : []);
+      const doc = pool.find(m => m.id === docId);
+      if (!doc) return;
+
+      if (doc.dataUrl) {
+        const win = window.open('', '_blank', 'noopener,noreferrer');
+        if (win) {
+          win.document.write(`
+            <!DOCTYPE html>
+            <html lang="pt-BR">
+            <head>
+              <meta charset="UTF-8" />
+              <title>${escapeHtml(doc.name || 'Manual')}</title>
+              <style>html,body,iframe{margin:0;padding:0;width:100%;height:100%;border:0;background:#0f172a;}</style>
+            </head>
+            <body>
+              <iframe src="${doc.dataUrl}" title="${escapeHtml(doc.name || 'Manual')}"></iframe>
+            </body>
+            </html>
+          `);
+          win.document.close();
+          return;
+        }
+      }
+
+      const targetUrl = doc.dataUrl || doc.externalUrl;
+      if (targetUrl) {
+        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    function updateCoverPreviewUI() {
+      const box = document.getElementById('coverPreviewBox');
+      const btnPreview = document.getElementById('btnPreviewCoverForm');
+      if (!box) return;
+      if (currentCoverDataUrl) {
+        box.innerHTML = `<img src="${currentCoverDataUrl}" alt="Prévia da capa" class="w-full h-full object-contain hover:scale-105 transition" />`;
+        if (btnPreview) btnPreview.classList.remove('hidden');
+      } else {
+        box.innerHTML = `Nenhuma imagem selecionada`;
+        if (btnPreview) btnPreview.classList.add('hidden');
+      }
+    }
+
+    async function handleCoverSelect(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        currentCoverDataUrl = await blobToDataUrl(file);
+        updateCoverPreviewUI();
+      } catch (e) {
+        showToast('Erro ao carregar imagem da capa.', 'error');
+      }
+    }
+
+    function removeCoverPreview() {
+      currentCoverDataUrl = null;
+      const input = document.getElementById('coverFileInput');
+      if (input) input.value = '';
+      updateCoverPreviewUI();
+    }
+
+    async function handleManualsSelect(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      for (const file of files) {
+        try {
+          const dataUrl = await blobToDataUrl(file);
+          currentManuals.push({
+            id: 'doc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            name: file.name,
+            type: file.type || 'application/octet-stream',
+            size: file.size || 0,
+            dataUrl
+          });
+        } catch (e) {
+          showToast(`Erro ao anexar "${file.name}".`, 'error');
+        }
+      }
+      event.target.value = '';
+      renderFormManualsList();
+    }
+
+    function removeManualFromForm(docId) {
+      currentManuals = currentManuals.filter(m => m.id !== docId);
+      renderFormManualsList();
+    }
+
+    function renderFormManualsList() {
+      const container = document.getElementById('manualsList');
+      if (!container) return;
+      if (!currentManuals.length) {
+        container.innerHTML = `<p class="text-xs text-slate-500 italic">Nenhum manual ou roteiro anexado.</p>`;
+        return;
+      }
+      container.innerHTML = currentManuals.map(doc => `
+        <div class="flex items-center justify-between gap-2 bg-bench-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs">
+          <span class="text-slate-200 truncate" title="${escapeHtml(doc.name)}">${escapeHtml(doc.name)}</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="openManualDoc('${doc.id}', 'form')" class="text-sky-400 hover:text-sky-300 font-semibold">Abrir</button>
+            <button type="button" onclick="downloadManualDoc('${doc.id}', 'form')" class="text-emerald-400 hover:text-emerald-300 font-semibold">Baixar</button>
+            <button type="button" onclick="removeManualFromForm('${doc.id}')" class="text-rose-400 hover:text-rose-300 font-semibold">Remover</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateDynamicFields(existingMeta = {}) {
+      const cat = document.getElementById('itemCategory')?.value || 'kits';
+      const box = document.getElementById('dynamicFieldsContainer');
+      if (!box) return;
+
+      if (cat === 'kits') {
+        box.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Especificações &amp; Scalemates</span>
+              <button type="button" onclick="searchScalematesFromForm()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-semibold">
+                Consultar Scalemates
+              </button>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                type="url"
+                id="meta_scalematesUrl"
+                value="${escapeHtml(existingMeta.scalematesUrl || '')}"
+                placeholder="https://www.scalemates.com/kits/..."
+                class="flex-1 bg-bench-900 border border-slate-800 rounded-xl px-3 py-2 text-xs sm:text-sm text-white outline-none"
+              />
+              <button type="button" onclick="importFromScalematesLink()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold shrink-0">
+                Importar do Link
+              </button>
+            </div>
+            <div id="smImportFeedback" class="hidden"></div>
+            <div id="smFallbackHtmlBox" class="hidden space-y-2 pt-1">
+              <textarea id="smPastedHtmlInput" rows="3" placeholder="Cole aqui o código-fonte HTML (Ctrl+U -> Ctrl+A -> Ctrl+C) da página do kit no Scalemates..." class="w-full bg-bench-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 font-mono outline-none"></textarea>
+              <button type="button" onclick="processPastedScalematesHtml()" class="px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/30 text-xs font-semibold">
+                Extrair do HTML Colado
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Escala</label>
+                <input type="text" id="meta_scale" value="${escapeHtml(existingMeta.scale || '')}" placeholder="Ex: 1/48, 1/35, 1/1400" class="w-full bg-bench-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-xs font-semibold text-slate-300">Temática / Categoria</label>
+                  <button type="button" onclick="openSubjectsModal()" class="text-[11px] text-sky-400 hover:text-sky-300 font-semibold">+ Nova</button>
+                </div>
+                <select id="meta_subjectType" class="w-full bg-bench-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                  ${buildSubjectOptionsHtml(existingMeta.subjectType || '')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Ano de Lançamento</label>
+                <input type="text" id="meta_releaseYear" value="${escapeHtml(existingMeta.releaseYear || '')}" placeholder="Ex: 2018" class="w-full bg-bench-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (cat === 'tintas') {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Tipo de Tinta / Verniz</label>
+              <input type="text" id="meta_paintType" value="${escapeHtml(existingMeta.paintType || '')}" placeholder="Ex: Acrílica, Duco, Verniz" class="w-full bg-bench-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Acabamento</label>
+              <input type="text" id="meta_finish" value="${escapeHtml(existingMeta.finish || '')}" placeholder="Fosco, Brilhante, Semi" class="w-full bg-bench-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Cor (Referência)</label>
+              <input type="color" id="meta_colorHex" value="${escapeHtml(existingMeta.colorHex || '#38bdf8')}" class="w-full h-10 bg-bench-900 border border-slate-800 rounded-xl px-2 py-1 cursor-pointer" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Carga Restante (%)</label>
+              <input type="number" id="meta_remainingPct" min="0" max="100" value="${escapeHtml(existingMeta.remainingPct ?? 100)}" class="w-full bg-bench-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono outline-none" />
+            </div>
+          </div>
+        `;
+      } else if (cat === 'aerografos') {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Agulha / Bico</label>
+              <input type="text" id="meta_nozzleSize" value="${escapeHtml(existingMeta.nozzleSize || '')}" placeholder="Ex: 0.2mm, 0.3mm, 0.5mm" class="w-full bg-bench-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Alimentação</label>
+              <input type="text" id="meta_feedType" value="${escapeHtml(existingMeta.feedType || '')}" placeholder="Gravidade, Sucção" class="w-full bg-bench-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+            </div>
+          </div>
+        `;
+      } else if (cat === 'compressores') {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Reservatório de Ar</label>
+              <input type="text" id="meta_hasTank" value="${escapeHtml(existingMeta.hasTank || '')}" placeholder="Com reservatório / Direto" class="w-full bg-bench-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Pressão Máxima (PSI / Bar)</label>
+              <input type="text" id="meta_maxPsi" value="${escapeHtml(existingMeta.maxPsi || '')}" placeholder="Ex: 58 PSI / 4 Bar" class="w-full bg-bench-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+            </div>
+          </div>
+        `;
+      } else if (cat === 'pinceis') {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Formato / Cerdas</label>
+              <input type="text" id="meta_brushTip" value="${escapeHtml(existingMeta.brushTip || '')}" placeholder="Ex: Redondo Marta, Chanfrado" class="w-full bg-bench-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Numeração / Tamanho</label>
+              <input type="text" id="meta_brushSize" value="${escapeHtml(existingMeta.brushSize || '')}" placeholder="Ex: 000, 0, 2, 6" class="w-full bg-bench-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+            </div>
+          </div>
+        `;
+      } else if (cat === 'ferramentas') {
+        box.innerHTML = `
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Tipo / Função da Ferramenta</label>
+            <input type="text" id="meta_toolGroup" value="${escapeHtml(existingMeta.toolGroup || '')}" placeholder="Ex: Alicate de corte, Lixas, Scriber, Estilete" class="w-full bg-bench-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+          </div>
+        `;
+      } else if (cat === 'livros') {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Autor / Editora</label>
+              <input type="text" id="meta_author" value="${escapeHtml(existingMeta.author || '')}" placeholder="Ex: Osprey / Squadron" class="w-full bg-bench-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Idioma / Edição</label>
+              <input type="text" id="meta_language" value="${escapeHtml(existingMeta.language || '')}" placeholder="Ex: Inglês / Português" class="w-full bg-bench-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+            </div>
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Kit / Modelo Vinculado</label>
+              <input type="text" id="meta_relatedKit" value="${escapeHtml(existingMeta.relatedKit || '')}" placeholder="Ex: Revell F-4 Phantom 1/48" class="w-full bg-bench-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Tipo de Roteiro / Manual</label>
+              <input type="text" id="meta_docType" value="${escapeHtml(existingMeta.docType || '')}" placeholder="Manual Original, Esquema de Pintura, Photo-etch" class="w-full bg-bench-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function collectDynamicMeta() {
+      const cat = document.getElementById('itemCategory')?.value || 'kits';
+      const getVal = (id) => document.getElementById(id)?.value?.trim() || '';
+
+      if (cat === 'kits') {
+        return {
+          scalematesUrl: getVal('meta_scalematesUrl'),
+          scale: getVal('meta_scale'),
+          subjectType: getVal('meta_subjectType'),
+          releaseYear: getVal('meta_releaseYear')
+        };
+      }
+      if (cat === 'tintas') {
+        return {
+          paintType: getVal('meta_paintType'),
+          finish: getVal('meta_finish'),
+          colorHex: document.getElementById('meta_colorHex')?.value || '#38bdf8',
+          remainingPct: Number(document.getElementById('meta_remainingPct')?.value ?? 100)
+        };
+      }
+      if (cat === 'aerografos') {
+        return {
+          nozzleSize: getVal('meta_nozzleSize'),
+          feedType: getVal('meta_feedType')
+        };
+      }
+      if (cat === 'compressores') {
+        return {
+          hasTank: getVal('meta_hasTank'),
+          maxPsi: getVal('meta_maxPsi')
+        };
+      }
+      if (cat === 'pinceis') {
+        return {
+          brushTip: getVal('meta_brushTip'),
+          brushSize: getVal('meta_brushSize')
+        };
+      }
+      if (cat === 'ferramentas') {
+        return {
+          toolGroup: getVal('meta_toolGroup')
+        };
+      }
+      if (cat === 'livros') {
+        return {
+          author: getVal('meta_author'),
+          language: getVal('meta_language')
+        };
+      }
+      return {
+        relatedKit: getVal('meta_relatedKit'),
+        docType: getVal('meta_docType')
+      };
+    }
+
+    function openItemModal(itemId = null) {
+      const modal = document.getElementById('itemModal');
+      const titleEl = document.getElementById('itemModalTitle');
+      const form = document.getElementById('itemForm');
+      form.reset();
+
+      if (itemId) {
+        const found = allItems.find(i => i.id === itemId);
+        if (!found) return;
+        titleEl.textContent = 'Editar Item do Acervo';
+        document.getElementById('itemId').value = found.id;
+        document.getElementById('itemCategory').value = found.category;
+        document.getElementById('itemStatus').value = found.status || 'Na Caixa (Stash)';
+        document.getElementById('itemName').value = found.name || '';
+        document.getElementById('itemCode').value = found.code || '';
+        document.getElementById('itemBrand').value = found.brand || '';
+        document.getElementById('itemQty').value = found.qty ?? 1;
+        document.getElementById('itemPrice').value = found.price ?? 0;
+        document.getElementById('itemNotes').value = found.notes || '';
+        currentCoverDataUrl = found.coverImage || null;
+        currentManuals = Array.isArray(found.manuals) ? [...found.manuals] : [];
+        updateDynamicFields(found.meta || {});
+      } else {
+        titleEl.textContent = 'Cadastrar Novo Item';
+        document.getElementById('itemId').value = '';
+        const defaultCat = activeCategory !== 'all' ? activeCategory : 'kits';
+        document.getElementById('itemCategory').value = defaultCat;
+        document.getElementById('itemStatus').value = 'Na Caixa (Stash)';
+        document.getElementById('itemQty').value = 1;
+        document.getElementById('itemPrice').value = '0.00';
+        currentCoverDataUrl = null;
+        currentManuals = [];
+        updateDynamicFields({});
+      }
+
+      updateCoverPreviewUI();
+      renderFormManualsList();
+      modal.classList.remove('hidden');
+    }
+
+    function closeItemModal() {
+      document.getElementById('itemModal').classList.add('hidden');
+    }
+
+    async function saveItem(event) {
+      event.preventDefault();
+      const existingId = document.getElementById('itemId').value;
+      const existingItem = existingId ? allItems.find(i => i.id === existingId) : null;
+
+      const record = {
+        id: existingId || ('item-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+        category: document.getElementById('itemCategory').value,
+        status: document.getElementById('itemStatus').value,
+        name: document.getElementById('itemName').value.trim(),
+        code: document.getElementById('itemCode').value.trim(),
+        brand: document.getElementById('itemBrand').value.trim(),
+        qty: Math.max(0, parseInt(document.getElementById('itemQty').value, 10) || 0),
+        price: Math.max(0, parseFloat(document.getElementById('itemPrice').value) || 0),
+        meta: collectDynamicMeta(),
+        notes: document.getElementById('itemNotes').value.trim(),
+        coverImage: currentCoverDataUrl || null,
+        manuals: currentManuals,
+        createdAt: existingItem?.createdAt || Date.now(),
+        updatedAt: Date.now()
+      };
+
+      try {
+        await dbPut(record);
+        allItems = await dbGetAll();
+        loadSubjectTypes();
+        closeItemModal();
+        renderCategoryTabs();
+        updateKPIs();
+        renderItems();
+        showToast(existingId ? 'Item atualizado no acervo!' : 'Novo item salvo no acervo!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao salvar o item no banco local.', 'error');
+      }
+    }
+
+    function openDetailModal(itemId) {
+      const item = allItems.find(i => i.id === itemId);
+      if (!item) return;
+
+      const subtotal = (Number(item.price) || 0) * (Number(item.qty) || 0);
+      const smUrl = buildScalematesUrl(item);
+      const manualsHtml = Array.isArray(item.manuals) && item.manuals.length
+        ? item.manuals.map((doc, idx) => {
+            const hasTarget = Boolean(doc.dataUrl || doc.externalUrl);
+            return `
+              <div class="flex items-center justify-between gap-2 bg-bench-950 border border-slate-800 rounded-xl px-3 py-2 text-xs">
+                <span class="text-slate-200 truncate">${escapeHtml(doc.name || `Manual ${idx + 1}`)}</span>
+                ${hasTarget
+                  ? `<div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" onclick="openManualDoc('${doc.id}', 'detail')" class="px-2.5 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 font-semibold transition">Abrir</button>
+                      <button type="button" onclick="downloadManualDoc('${doc.id}', 'detail')" class="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 font-semibold transition">Baixar PDF</button>
+                    </div>`
+                  : `<span class="text-slate-500 shrink-0">Sem arquivo</span>`
+                }
+              </div>
+            `;
+          }).join('')
+        : `<p class="text-xs text-slate-500 italic">Nenhum manual ou roteiro anexado.</p>`;
+
+      document.getElementById('detailContent').innerHTML = `
+        <div class="space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-bench-950 border border-slate-800 rounded-xl h-52 flex items-center justify-center overflow-hidden relative group ${item.coverImage ? 'cursor-pointer' : ''}" ${item.coverImage ? `onclick="openCoverLightbox('${escapeHtml(item.coverImage)}', '${escapeHtml(item.name)}')"` : ''}>
+              ${item.coverImage
+                ? `<img src="${item.coverImage}" alt="${escapeHtml(item.name)}" class="w-full h-full object-contain group-hover:scale-105 transition" />
+                   <span class="absolute bottom-2 right-2 px-2 py-1 rounded-lg bg-black/75 text-white text-[11px] font-semibold">Ampliar Arte</span>`
+                : renderCategoryPlaceholder(item)
+              }
+            </div>
+            <div class="md:col-span-2 space-y-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">${escapeHtml(getCategoryLabel(item.category))}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getStatusBadgeClass(item.status)}">${escapeHtml(item.status)}</span>
+              </div>
+              <h3 class="text-xl font-bold text-white">${escapeHtml(item.name)}</h3>
+              <p class="text-xs font-mono text-slate-400">Fabricante: <strong class="text-slate-200">${escapeHtml(item.brand)}</strong> ${item.code ? `• Código: <strong class="text-sky-400">${escapeHtml(item.code)}</strong>` : ''}</p>
+              <div class="flex flex-wrap gap-1.5">${renderMetaPills(item)}</div>
+              <div class="grid grid-cols-3 gap-2 pt-2">
+                <div class="bg-bench-950 border border-slate-800 rounded-xl p-2.5">
+                  <div class="text-[10px] font-mono text-slate-500 uppercase">Quantidade</div>
+                  <div class="text-sm font-mono font-bold text-white">${item.qty} un.</div>
+                </div>
+                <div class="bg-bench-950 border border-slate-800 rounded-xl p-2.5">
+                  <div class="text-[10px] font-mono text-slate-500 uppercase">Unitário</div>
+                  <div class="text-sm font-mono font-bold text-slate-200">${formatUSD(item.price)}</div>
+                </div>
+                <div class="bg-bench-950 border border-slate-800 rounded-xl p-2.5">
+                  <div class="text-[10px] font-mono text-slate-500 uppercase">Subtotal</div>
+                  <div class="text-sm font-mono font-bold text-emerald-400">${formatUSD(subtotal)}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          ${item.notes ? `
+            <div class="bg-bench-950 border border-slate-800 rounded-xl p-3.5 space-y-1">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Observações</div>
+              <p class="text-xs sm:text-sm text-slate-200 whitespace-pre-line">${escapeHtml(item.notes)}</p>
+            </div>
+          ` : ''}
+
+          <div class="space-y-2">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Roteiros de Montagem &amp; Manuais</div>
+            <div class="space-y-2">${manualsHtml}</div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <button type="button" onclick="deleteItem('${item.id}')" class="px-3.5 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-xs sm:text-sm font-semibold transition">
+              Excluir Item
+            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              ${item.category === 'kits' ? `
+                <a href="${escapeHtml(smUrl)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs sm:text-sm font-semibold transition">
+                  Ver no Scalemates
+                </a>
+              ` : ''}
+              <button type="button" onclick="closeDetailModal(); openItemModal('${item.id}')" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold transition">
+                Editar Cadastro
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+    }
+
+    async function deleteItem(itemId) {
+      try {
+        await dbDelete(itemId);
+        allItems = await dbGetAll();
+        closeDetailModal();
+        renderCategoryTabs();
+        updateKPIs();
+        renderItems();
+        showToast('Item removido do acervo.', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao excluir o item.', 'error');
+      }
+    }
+
+    function exportBackupJson() {
+      const payload = {
+        app: 'ScaleStash',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        subjectTypes,
+        items: allItems
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `scalestash-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON exportado!', 'success');
+    }
+
+    async function importBackupJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const importedItems = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.items) ? parsed.items : []);
+        if (!importedItems.length) {
+          showToast('Arquivo JSON sem itens válidos.', 'error');
+          return;
+        }
+        for (const item of importedItems) {
+          if (item && item.id) {
+            await dbPut({ ...item, updatedAt: item.updatedAt || Date.now() });
+          }
+        }
+        if (Array.isArray(parsed.subjectTypes) && parsed.subjectTypes.length) {
+          parsed.subjectTypes.forEach(st => {
+            if (!subjectTypes.includes(st)) subjectTypes.push(st);
+          });
+          saveSubjectTypes();
+        }
+        allItems = await dbGetAll();
+        loadSubjectTypes();
+        renderCategoryTabs();
+        updateKPIs();
+        renderItems();
+        showToast(`${importedItems.length} item(ns) importado(s) com sucesso!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Falha ao ler o arquivo JSON.', 'error');
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    function renderCategoryTabs() {
+      const container = document.getElementById('categoryTabs');
+      if (!container) return;
+      container.innerHTML = CATEGORIES.map(cat => {
+        const count = cat.id === 'all'
+          ? allItems.length
+          : allItems.filter(i => i.category === cat.id).length;
+        const active = activeCategory === cat.id;
+        return `
+          <button type="button" onclick="selectCategory('${cat.id}')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap border transition flex items-center gap-2 ${
+            active
+              ? 'bg-sky-600 text-white border-sky-500 shadow-md shadow-sky-600/20'
+              : 'bg-bench-900 text-slate-300 border-slate-800 hover:border-slate-700 hover:text-white'
+          }">
+            <span>${escapeHtml(cat.short)}</span>
+            <span class="text-[11px] font-mono px-1.5 py-0.5 rounded ${active ? 'bg-white/20 text-white' : 'bg-bench-950 text-slate-400'}">${count}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(catId) {
+      activeCategory = catId;
+      renderCategoryTabs();
+      renderItems();
+    }
+
+    function getFilteredItems() {
+      const query = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('statusFilter')?.value || 'all';
+      const sortBy = document.getElementById('sortSelect')?.value || 'newest';
+
+      let list = allItems.filter(item => {
+        if (activeCategory !== 'all' && item.category !== activeCategory) return false;
+        if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+        if (query) {
+          const hay = [
+            item.name,
+            item.brand,
+            item.code,
+            item.notes,
+            item.meta?.scale,
+            item.meta?.subjectType
+          ].filter(Boolean).join(' ').toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (sortBy === 'name') return (a.name || '').localeCompare(b.name || '', 'pt-BR');
+        if (sortBy === 'brand') return (a.brand || '').localeCompare(b.brand || '', 'pt-BR');
+        if (sortBy === 'priceDesc') return ((b.price || 0) * (b.qty || 0)) - ((a.price || 0) * (a.qty || 0));
+        if (sortBy === 'priceAsc') return ((a.price || 0) * (a.qty || 0)) - ((b.price || 0) * (b.qty || 0));
+        return (b.updatedAt || 0) - (a.updatedAt || 0);
+      });
+
+      return list;
+    }
+
+    function updateKPIs() {
+      const kits = allItems.filter(i => i.category === 'kits');
+      const buildingCount = kits.filter(i => i.status === 'Em Montagem').reduce((acc, i) => acc + (Number(i.qty) || 0), 0);
+      const totalKitsQty = kits.reduce((acc, i) => acc + (Number(i.qty) || 0), 0);
+
+      const paintsQty = allItems
+        .filter(i => i.category === 'tintas')
+        .reduce((acc, i) => acc + (Number(i.qty) || 0), 0);
+
+      const equipQty = allItems
+        .filter(i => ['aerografos', 'compressores', 'pinceis', 'ferramentas', 'livros', 'manuais'].includes(i.category))
+        .reduce((acc, i) => acc + (Number(i.qty) || 0), 0);
+
+      const totalUsd = allItems.reduce((acc, i) => acc + ((Number(i.price) || 0) * (Number(i.qty) || 0)), 0);
+      const filteredUsd = getFilteredItems().reduce((acc, i) => acc + ((Number(i.price) || 0) * (Number(i.qty) || 0)), 0);
+
+      document.getElementById('statKits').textContent = totalKitsQty;
+      document.getElementById('statKitsSub').textContent = `${buildingCount} em montagem`;
+      document.getElementById('statPaints').textContent = paintsQty;
+      document.getElementById('statTools').textContent = equipQty;
+      document.getElementById('statTotalUsd').textContent = formatUSD(totalUsd);
+      document.getElementById('statFilteredUsd').textContent = `Exibindo: ${formatUSD(filteredUsd)}`;
+
+      renderStatusSummary();
+    }
+
+    function filterByStatusIndex(idx) {
+      const st = STATUS_LIST[idx];
+      if (!st) return;
+      const select = document.getElementById('statusFilter');
+      if (!select) return;
+      select.value = select.value === st.value ? 'all' : st.value;
+      onStatusFilterChange();
+    }
+
+    function onStatusFilterChange() {
+      const currentStatus = document.getElementById('statusFilter')?.value || 'all';
+      const lblPdf = document.getElementById('lblExportStatusPdf');
+      if (lblPdf) {
+        lblPdf.textContent = currentStatus === 'all'
+          ? 'Exportar PDF (Todos os Status)'
+          : `Exportar PDF (${currentStatus})`;
+      }
+      renderStatusSummary();
+      renderItems();
+    }
+
+    function toggleStatusReport() {
+      isStatusReportOpen = !isStatusReportOpen;
+      const box = document.getElementById('statusDetailedReport');
+      const lbl = document.getElementById('lblToggleStatusReport');
+      const icon = document.getElementById('iconToggleStatusReport');
+      if (!box) return;
+      box.classList.toggle('hidden', !isStatusReportOpen);
+      if (lbl) lbl.textContent = isStatusReportOpen ? 'Ocultar Relação' : 'Ver Relação Detalhada';
+      if (icon) icon.classList.toggle('rotate-180', isStatusReportOpen);
+      if (isStatusReportOpen) {
+        renderStatusDetailedReport();
+      }
+    }
+
+    function renderStatusSummary() {
+      const grid = document.getElementById('statusSummaryGrid');
+      const selectedStatus = document.getElementById('statusFilter')?.value || 'all';
+      if (!grid) return;
+
+      grid.innerHTML = STATUS_LIST.map((st, idx) => {
+        const matching = allItems.filter(i => i.status === st.value);
+        const units = matching.reduce((acc, i) => acc + (Number(i.qty) || 0), 0);
+        const usd = matching.reduce((acc, i) => acc + ((Number(i.price) || 0) * (Number(i.qty) || 0)), 0);
+        const isSelected = selectedStatus === st.value;
+
+        return `
+          <button type="button" onclick="filterByStatusIndex(${idx})" class="text-left p-3 rounded-xl border transition ${
+            isSelected
+              ? 'bg-sky-950/50 border-sky-500 ring-1 ring-sky-500/40'
+              : 'bg-bench-950/80 border-slate-800 hover:border-slate-700'
+          }">
+            <div class="flex items-center justify-between gap-1.5 mb-1">
+              <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 truncate">
+                <span class="w-2 h-2 rounded-full ${st.dot} shrink-0"></span>
+                <span class="truncate">${escapeHtml(st.short)}</span>
+              </span>
+              <span class="text-[11px] font-mono text-slate-400">${matching.length}</span>
+            </div>
+            <div class="text-xs font-mono font-bold text-emerald-400">${formatUSD(usd)}</div>
+            <div class="text-[10px] text-slate-500 font-mono">${units} un.</div>
+          </button>
+        `;
+      }).join('');
+
+      if (isStatusReportOpen) {
+        renderStatusDetailedReport();
+      }
+    }
+
+    function renderStatusDetailedReport() {
+      const container = document.getElementById('statusDetailedReport');
+      const selectedStatus = document.getElementById('statusFilter')?.value || 'all';
+      if (!container) return;
+
+      const targetStatuses = selectedStatus === 'all'
+        ? STATUS_LIST.map(s => s.value)
+        : [selectedStatus];
+
+      container.innerHTML = targetStatuses.map(stName => {
+        const items = allItems.filter(i => i.status === stName);
+        const totalUsd = items.reduce((acc, i) => acc + ((Number(i.price) || 0) * (Number(i.qty) || 0)), 0);
+        return `
+          <div class="bg-bench-950 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-white">${escapeHtml(stName)} (${items.length})</span>
+              <span class="text-xs font-mono font-bold text-emerald-400">${formatUSD(totalUsd)}</span>
+            </div>
+            ${items.length === 0
+              ? `<p class="text-xs text-slate-500 italic">Nenhum item neste status.</p>`
+              : `<div class="divide-y divide-slate-800/60">
+                  ${items.map(it => `
+                    <div class="py-1.5 flex items-center justify-between gap-3 text-xs">
+                      <div class="min-w-0">
+                        <span class="font-semibold text-slate-200">${escapeHtml(it.name)}</span>
+                        <span class="text-slate-500 ml-2">${escapeHtml(it.brand)} ${it.code ? `(${escapeHtml(it.code)})` : ''}</span>
+                      </div>
+                      <div class="font-mono text-slate-300 shrink-0">${it.qty} un. • <span class="text-emerald-400">${formatUSD((it.price || 0) * (it.qty || 0))}</span></div>
+                    </div>
+                  `).join('')}
+                </div>`
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMetaPills(item) {
+      const m = item.meta || {};
+      const pills = [];
+      if (item.category === 'kits') {
+        if (m.scale) pills.push(`Escala ${m.scale}`);
+        if (m.subjectType) pills.push(m.subjectType);
+        if (m.releaseYear) pills.push(`Ano ${m.releaseYear}`);
+      } else if (item.category === 'tintas') {
+        if (m.paintType) pills.push(m.paintType);
+        if (m.finish) pills.push(m.finish);
+        if (m.remainingPct !== undefined) pills.push(`${m.remainingPct}% restante`);
+      } else if (item.category === 'aerografos') {
+        if (m.nozzleSize) pills.push(`Bico ${m.nozzleSize}`);
+        if (m.feedType) pills.push(m.feedType);
+      } else if (item.category === 'compressores') {
+        if (m.hasTank) pills.push(m.hasTank);
+        if (m.maxPsi) pills.push(m.maxPsi);
+      } else if (item.category === 'pinceis') {
+        if (m.brushTip) pills.push(m.brushTip);
+        if (m.brushSize) pills.push(`Tam. ${m.brushSize}`);
+      } else if (item.category === 'ferramentas') {
+        if (m.toolGroup) pills.push(m.toolGroup);
+      } else if (item.category === 'livros') {
+        if (m.author) pills.push(`Autor: ${m.author}`);
+        if (m.language) pills.push(m.language);
+      } else {
+        if (m.relatedKit) pills.push(`Kit: ${m.relatedKit}`);
+        if (m.docType) pills.push(m.docType);
+      }
+      return pills.map(p => `<span class="text-[11px] px-2 py-0.5 rounded bg-bench-850 text-slate-300 border border-slate-700/70">${escapeHtml(p)}</span>`).join('');
+    }
+
+    function renderCategoryPlaceholder(item) {
+      if (item.category === 'tintas' && item.meta?.colorHex) {
+        return `
+          <div class="w-full h-full flex flex-col items-center justify-center p-4 gap-2">
+            <div class="w-14 h-14 rounded-full border-2 border-white/20 shadow-lg" style="background-color: ${escapeHtml(item.meta.colorHex)}"></div>
+            <span class="text-[11px] font-mono text-slate-400">${escapeHtml(item.meta.colorHex)}</span>
+          </div>
+        `;
+      }
+      return `
+        <div class="w-full h-full flex flex-col items-center justify-center p-4 text-slate-600 gap-1.5">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+          <span class="text-[11px] font-mono uppercase">${escapeHtml(getCategoryLabel(item.category).split(' ')[0])}</span>
+        </div>
+      `;
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      const btnGrid = document.getElementById('btnViewGrid');
+      const btnList = document.getElementById('btnViewList');
+      if (mode === 'grid') {
+        btnGrid.className = 'p-1.5 rounded bg-sky-600 text-white transition';
+        btnList.className = 'p-1.5 rounded text-slate-400 hover:text-white transition';
+      } else {
+        btnList.className = 'p-1.5 rounded bg-sky-600 text-white transition';
+        btnGrid.className = 'p-1.5 rounded text-slate-400 hover:text-white transition';
+      }
+      renderItems();
+    }
+
+    function renderItems() {
+      const container = document.getElementById('itemsContainer');
+      if (!container) return;
+      const items = getFilteredItems();
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="bg-bench-900 border border-slate-800 rounded-2xl p-10 text-center space-y-3">
+            <p class="text-slate-300 font-medium">Nenhum item encontrado com os filtros atuais.</p>
+            <button type="button" onclick="openItemModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold transition">
+              + Cadastrar Item
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (viewMode === 'list') {
+        container.innerHTML = `
+          <div class="bg-bench-900 border border-slate-800 rounded-2xl overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-800 text-slate-400 text-xs uppercase bg-bench-850">
+                  <th class="py-3 px-4">Item</th>
+                  <th class="py-3 px-4">Fabricante / Cód.</th>
+                  <th class="py-3 px-4">Categoria</th>
+                  <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-4 text-right">Qtd</th>
+                  <th class="py-3 px-4 text-right">Valor (US$)</th>
+                  <th class="py-3 px-4 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/70">
+                ${items.map(item => `
+                  <tr class="hover:bg-bench-850/60 transition">
+                    <td class="py-3 px-4 font-semibold text-white cursor-pointer" onclick="openDetailModal('${item.id}')">${escapeHtml(item.name)}</td>
+                    <td class="py-3 px-4 text-slate-300 font-mono text-xs">${escapeHtml(item.brand)} ${item.code ? `• ${escapeHtml(item.code)}` : ''}</td>
+                    <td class="py-3 px-4 text-slate-400 text-xs">${escapeHtml(getCategoryLabel(item.category))}</td>
+                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${getStatusBadgeClass(item.status)}">${escapeHtml(item.status)}</span></td>
+                    <td class="py-3 px-4 text-right font-mono text-slate-200">${item.qty}</td>
+                    <td class="py-3 px-4 text-right font-mono text-emerald-400 font-semibold">${formatUSD((item.price || 0) * (item.qty || 0))}</td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                      <button type="button" onclick="openItemModal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-bench-800 hover:bg-bench-700 text-sky-400 text-xs font-semibold mr-1">Editar</button>
+                      <button type="button" onclick="openDetailModal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 text-xs font-semibold">Detalhes</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${items.map(item => {
+            const subtotal = (Number(item.price) || 0) * (Number(item.qty) || 0);
+            const smUrl = buildScalematesUrl(item);
+            return `
+              <article class="bg-bench-900 border border-slate-800/90 hover:border-slate-700 rounded-2xl overflow-hidden flex flex-col justify-between shadow-md transition">
+                <div>
+                  <div class="h-44 bg-bench-950 border-b border-slate-800/80 relative cursor-pointer overflow-hidden flex items-center justify-center" onclick="openDetailModal('${item.id}')">
+                    ${item.coverImage
+                      ? `<img src="${item.coverImage}" alt="${escapeHtml(item.name)}" class="w-full h-full object-contain hover:scale-105 transition duration-300" />`
+                      : renderCategoryPlaceholder(item)
+                    }
+                    <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-bench-900/90 text-sky-300 border border-slate-700/80">${escapeHtml(getCategoryLabel(item.category).split(' ')[0])}</span>
+                    <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${getStatusBadgeClass(item.status)}">${escapeHtml(item.status)}</span>
+                  </div>
+
+                  <div class="p-4 space-y-2.5">
+                    <div class="text-xs font-mono text-slate-400 flex items-center justify-between gap-2">
+                      <span class="truncate">${escapeHtml(item.brand)}</span>
+                      ${item.code ? `<span class="text-sky-400 font-semibold shrink-0">#${escapeHtml(item.code)}</span>` : ''}
+                    </div>
+                    <h3 onclick="openDetailModal('${item.id}')" class="text-base font-bold text-white hover:text-sky-400 cursor-pointer line-clamp-2 transition">${escapeHtml(item.name)}</h3>
+                    <div class="flex flex-wrap gap-1.5 pt-1">${renderMetaPills(item)}</div>
+                  </div>
+                </div>
+
+                <div class="px-4 py-3 bg-bench-850/70 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-[11px] text-slate-500 font-mono">${item.qty} un. • Unit: ${formatUSD(item.price)}</div>
+                    <div class="text-sm font-mono font-bold text-emerald-400">${formatUSD(subtotal)}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    ${item.category === 'kits' ? `
+                      <a href="${escapeHtml(smUrl)}" target="_blank" rel="noopener noreferrer" title="Abrir no Scalemates" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-semibold transition">Scalemates</a>
+                    ` : ''}
+                    <button type="button" onclick="openItemModal('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-bench-800 hover:bg-bench-700 text-slate-200 text-xs font-semibold transition">Editar</button>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function openPrintableReportWindow(title, bodyHtml) {
+      const win = window.open('', '_blank', 'width=920,height=720');
+      if (!win) {
+        showToast('Permita pop-ups no navegador para gerar o PDF.', 'error');
+        return;
+      }
+      win.document.write(`
+        <!DOCTYPE html>
+        <html lang="pt-BR">
+        <head>
+          <meta charset="UTF-8" />
+          <title>${escapeHtml(title)}</title>
+          <style>
+            body { font-family: Arial, sans-serif; color: #0f172a; margin: 28px; line-height: 1.45; }
+            h1 { font-size: 20px; margin: 0 0 4px 0; color: #0f172a; }
+            .meta { font-size: 12px; color: #475569; margin-bottom: 18px; }
+            h2 { font-size: 15px; margin: 22px 0 8px 0; padding-bottom: 4px; border-bottom: 1px solid #cbd5e1; color: #0369a1; }
+            table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 12px; }
+            th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+            th { background: #f1f5f9; font-weight: bold; }
+            .num { text-align: right; font-variant-numeric: tabular-nums; }
+            .footer { margin-top: 28px; padding-top: 10px; border-top: 1px solid #cbd5e1; font-size: 11px; color: #64748b; display: flex; justify-content: space-between; }
+            @media print { .no-print { display: none; } }
+          </style>
+        </head>
+        <body>
+          <div class="no-print" style="margin-bottom:14px;">
+            <button onclick="window.print()" style="padding:8px 14px;background:#0284c7;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:bold;">Salvar / Imprimir em PDF</button>
+          </div>
+          ${bodyHtml}
+          <div class="footer">
+            <span>ScaleStash Workbench</span>
+            <span>Desenvolvido por Erik Prata</span>
+          </div>
+        </body>
+        </html>
+      `);
+      win.document.close();
+    }
+
+    function exportStatusPdf() {
+      const selectedStatus = document.getElementById('statusFilter')?.value || 'all';
+      const statuses = selectedStatus === 'all' ? STATUS_LIST.map(s => s.value) : [selectedStatus];
+      const nowStr = new Date().toLocaleString('pt-BR');
+
+      const sectionsHtml = statuses.map(stName => {
+        const items = allItems.filter(i => i.status === stName);
+        const units = items.reduce((a, i) => a + (Number(i.qty) || 0), 0);
+        const totalUsd = items.reduce((a, i) => a + ((Number(i.price) || 0) * (Number(i.qty) || 0)), 0);
+
+        const rows = items.length === 0
+          ? `<tr><td colspan="6" style="color:#64748b;font-style:italic;">Nenhum item neste status.</td></tr>`
+          : items.map(it => {
+              const sub = (Number(it.price) || 0) * (Number(it.qty) || 0);
+              return `
+                <tr>
+                  <td>${escapeHtml(it.name)}</td>
+                  <td>${escapeHtml(it.brand)}</td>
+                  <td>${escapeHtml(it.code || '-')}</td>
+                  <td>${escapeHtml(getCategoryLabel(it.category))}</td>
+                  <td class="num">${it.qty}</td>
+                  <td class="num">${formatUSD(sub)}</td>
+                </tr>
+              `;
+            }).join('');
+
+        return `
+          <h2>${escapeHtml(stName)} — ${items.length} registro(s) / ${units} un. / ${formatUSD(totalUsd)}</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Fabricante</th>
+                <th>Código</th>
+                <th>Categoria</th>
+                <th class="num">Qtd</th>
+                <th class="num">Subtotal (US$)</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      }).join('');
+
+      openPrintableReportWindow(
+        `Relação de Estoque - ${selectedStatus === 'all' ? 'Todos os Status' : selectedStatus}`,
+        `
+          <h1>ScaleStash — Relação de Itens em Estoque por Status</h1>
+          <div class="meta">Filtro: <strong>${escapeHtml(selectedStatus === 'all' ? 'Todos os Status' : selectedStatus)}</strong> • Gerado em: ${escapeHtml(nowStr)}</div>
+          ${sectionsHtml}
+        `
+      );
+    }
+
+    function openUserManualPdf() {
+      openPrintableReportWindow(
+        'Manual do Usuário — ScaleStash',
+        `
+          <h1>Manual de Instalação e Utilização — ScaleStash</h1>
+          <div class="meta">Controle Local de Estoque e Bancada de Plastimodelismo • Desenvolvido por Erik Prata</div>
+
+          <h2>1. Salvando em uma Pasta</h2>
+          <p>Crie uma pasta dedicada no seu computador (por exemplo, <code>Documentos/ScaleStash</code>) e salve nela o arquivo <code>scalestash.html</code>.</p>
+
+          <h2>2. Configurando o Navegador Padrão</h2>
+          <p>Defina o navegador de sua preferência (Google Chrome, Microsoft Edge, Mozilla Firefox ou Brave) como padrão no sistema operacional para arquivos <code>.html</code>. Mantenha sempre o mesmo navegador e caminho de arquivo para acessar o mesmo banco local (<code>IndexedDB</code>).</p>
+
+          <h2>3. Criando Atalho na Área de Trabalho</h2>
+          <ul>
+            <li><strong>Windows:</strong> Clique com o botão direito em <code>scalestash.html</code> &gt; <em>Enviar para</em> &gt; <em>Área de trabalho (criar atalho)</em>.</li>
+            <li><strong>Linux:</strong> Crie um lançador <code>ScaleStash.desktop</code> na Área de Trabalho apontando para <code>xdg-open "file:///caminho/para/scalestash.html"</code> e aplique <code>chmod +x</code>.</li>
+            <li><strong>macOS:</strong> Selecione o arquivo no Finder, pressione <code>Command + Option + Control + T</code> para criar um Alias e mova-o para a Mesa/Desktop.</li>
+          </ul>
+
+          <h2>4. Utilizando o Sistema</h2>
+          <ul>
+            <li><strong>Cadastro e Edição:</strong> Use <em>Novo Item</em> ou <em>Editar</em> para gerenciar Kits, Tintas, Aerógrafos, Compressores, Pincéis, Ferramentas, Livros e Roteiros/Manuais com valores em <strong>US$</strong>, capa e manuais anexados.</li>
+            <li><strong>Scalemates:</strong> Na aba de Kits, informe o link do <code>scalemates.com</code> e clique em <em>Importar do Link</em> (com suporte a colar o código-fonte HTML caso o navegador bloqueie acesso direto).</li>
+            <li><strong>Temáticas e Status:</strong> Cadastre novas temáticas de kits em <em>Temáticas</em> e acompanhe o estoque por status (incluindo <em>Indisponível</em>) com exportação em <strong>PDF</strong>.</li>
+            <li><strong>Backup:</strong> Utilize <em>Exportar JSON</em> periodicamente para guardar cópias completas com imagens e manuais anexados.</li>
+          </ul>
+        `
+      );
+    }
+
+    // Inicialização completa da aplicação
+    async function initApp() {
+      try {
+        allItems = await seedDemoDataIfEmpty();
+        loadSubjectTypes();
+
+        const catSelect = document.getElementById('itemCategory');
+        if (catSelect) {
+          catSelect.innerHTML = CATEGORIES.filter(c => c.id !== 'all')
+            .map(c => `<option value="${c.id}">${escapeHtml(c.label)}</option>`)
+            .join('');
+        }
+
+        renderCategoryTabs();
+        updateKPIs();
+        renderItems();
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao inicializar o banco de dados local.', 'error');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
