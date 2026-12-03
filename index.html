@@ -3,7 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ScaleStash — Controle de Bancada & Estoque de Plastimodelismo</title>
+  <meta name="theme-color" content="#0d131f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ScaleStash" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>ScaleStash — Controle de Bancada &amp; Estoque de Plastimodelismo</title>
+
+  <!-- Favicon e ícone de aplicativo inspirado na clássica caixa de kit de avião Tamiya -->
+  <link id="appFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='boxBg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23e2e8f0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='4' y='4' width='120' height='120' rx='22' fill='url(%23boxBg)' stroke='%230f172a' stroke-width='4'/%3E%3Crect x='12' y='12' width='104' height='104' rx='15' fill='none' stroke='%2394a3b8' stroke-width='1.5' stroke-dasharray='4 3'/%3E%3Cg transform='translate(18,16)'%3E%3Crect x='0' y='0' width='22' height='22' rx='3' fill='%23005bac'/%3E%3Cpolygon points='11,3 13.4,8.6 19.5,9.1 14.8,13 16.3,19 11,15.7 5.7,19 7.2,13 2.5,9.1 8.6,8.6' fill='%23ffffff'/%3E%3Crect x='24' y='0' width='22' height='22' rx='3' fill='%23e60012'/%3E%3Cpolygon points='35,3 37.4,8.6 43.5,9.1 38.8,13 40.3,19 35,15.7 29.7,19 31.2,13 26.5,9.1 32.6,8.6' fill='%23ffffff'/%3E%3C/g%3E%3Crect x='74' y='18' width='36' height='16' rx='4' fill='%230f172a'/%3E%3Ctext x='92' y='29' font-family='monospace' font-size='9.5' font-weight='bold' fill='%2338bdf8' text-anchor='middle'%3E1/48%3C/text%3E%3Cg transform='translate(64,74) rotate(-22)'%3E%3Cpath d='M-44,0 L-10,-5 L4,-36 L14,-36 L7,-5 L32,-3 L42,-15 L48,-15 L44,0 L48,15 L42,15 L32,3 L7,5 L14,36 L4,36 L-10,5 Z' fill='%231e293b' stroke='%230f172a' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M-48,-8 L-48,8' stroke='%23dc2626' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='4' cy='-18' r='4.5' fill='%23dc2626'/%3E%3Ccircle cx='4' cy='18' r='4.5' fill='%23dc2626'/%3E%3Cellipse cx='-8' cy='0' rx='10' ry='3.5' fill='%2338bdf8'/%3E%3C/g%3E%3Crect x='14' y='101' width='100' height='13' rx='4' fill='%230f172a'/%3E%3Ctext x='64' y='110.5' font-family='sans-serif' font-size='8.5' font-weight='bold' letter-spacing='1' fill='%23f8fafc' text-anchor='middle'%3ESCALESTASH KIT%3C/text%3E%3C/svg%3E" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect x='0' y='0' width='128' height='128' rx='24' fill='%23ffffff'/%3E%3Cg transform='translate(18,16)'%3E%3Crect x='0' y='0' width='22' height='22' rx='3' fill='%23005bac'/%3E%3Cpolygon points='11,3 13.4,8.6 19.5,9.1 14.8,13 16.3,19 11,15.7 5.7,19 7.2,13 2.5,9.1 8.6,8.6' fill='%23ffffff'/%3E%3Crect x='24' y='0' width='22' height='22' rx='3' fill='%23e60012'/%3E%3Cpolygon points='35,3 37.4,8.6 43.5,9.1 38.8,13 40.3,19 35,15.7 29.7,19 31.2,13 26.5,9.1 32.6,8.6' fill='%23ffffff'/%3E%3C/g%3E%3Cg transform='translate(64,74) rotate(-22)'%3E%3Cpath d='M-44,0 L-10,-5 L4,-36 L14,-36 L7,-5 L32,-3 L42,-15 L48,-15 L44,0 L48,15 L42,15 L32,3 L7,5 L14,36 L4,36 L-10,5 Z' fill='%231e293b'/%3E%3Ccircle cx='4' cy='-18' r='4.5' fill='%23dc2626'/%3E%3Ccircle cx='4' cy='18' r='4.5' fill='%23dc2626'/%3E%3C/g%3E%3C/svg%3E" />
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     // Configuração de tema escuro e fontes do Tailwind CSS
@@ -37,9 +47,27 @@
   <header class="bg-bench-900/95 border-b border-slate-800/80 sticky top-0 z-30 backdrop-blur">
     <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-sky-600/20 border border-sky-500/40 flex items-center justify-center text-sky-400">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+        <!-- Ícone da Caixa de Kit de Avião (estilo clássico Tamiya) na tela principal -->
+        <div class="w-11 h-11 rounded-xl bg-white p-0.5 border-2 border-slate-700 shadow-md shrink-0 overflow-hidden" title="ScaleStash — Kit de Avião">
+          <svg viewBox="0 0 128 128" class="w-full h-full">
+            <rect x="2" y="2" width="124" height="124" rx="18" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" />
+            <g transform="translate(14,14)">
+              <rect x="0" y="0" width="24" height="24" rx="3" fill="#005bac" />
+              <polygon points="12,3 14.6,9.2 21.3,9.8 16.2,14.1 17.8,20.7 12,17.1 6.2,20.7 7.8,14.1 2.7,9.8 9.4,9.2" fill="#ffffff" />
+              <rect x="27" y="0" width="24" height="24" rx="3" fill="#e60012" />
+              <polygon points="39,3 41.6,9.2 48.3,9.8 43.2,14.1 44.8,20.7 39,17.1 33.2,20.7 34.8,14.1 29.7,9.8 36.4,9.2" fill="#ffffff" />
+            </g>
+            <rect x="74" y="16" width="40" height="18" rx="4" fill="#0f172a" />
+            <text x="94" y="28.5" font-family="monospace" font-size="10.5" font-weight="bold" fill="#38bdf8" text-anchor="middle">1/48</text>
+            <g transform="translate(64,74) rotate(-22)">
+              <path d="M-44,0 L-10,-5 L4,-36 L14,-36 L7,-5 L32,-3 L42,-15 L48,-15 L44,0 L48,15 L42,15 L32,3 L7,5 L14,36 L4,36 L-10,5 Z" fill="#1e293b" stroke="#0f172a" stroke-width="2" stroke-linejoin="round" />
+              <path d="M-48,-9 L-48,9" stroke="#dc2626" stroke-width="3.5" stroke-linecap="round" />
+              <circle cx="4" cy="-18" r="4.5" fill="#dc2626" />
+              <circle cx="4" cy="18" r="4.5" fill="#dc2626" />
+              <ellipse cx="-8" cy="0" rx="10" ry="3.5" fill="#38bdf8" />
+            </g>
+            <rect x="12" y="102" width="104" height="14" rx="4" fill="#0f172a" />
+            <text x="64" y="112" font-family="sans-serif" font-size="8.5" font-weight="bold" letter-spacing="1" fill="#f8fafc" text-anchor="middle">SCALESTASH</text>
           </svg>
         </div>
         <div>
@@ -52,6 +80,9 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btnInstallApp" onclick="triggerInstallApp()" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/35 text-xs sm:text-sm font-semibold transition">
+          Instalar App
+        </button>
         <button type="button" onclick="openUserManualPdf()" class="px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs sm:text-sm font-semibold transition">
           Manual PDF
         </button>
@@ -194,13 +225,62 @@
   <!-- Rodapé -->
   <footer class="bg-bench-900 border-t border-slate-800/80 py-4 px-4 mt-10">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-      <span>ScaleStash — Armazenamento local via IndexedDB (100% compatível com navegadores)</span>
+      <span>ScaleStash — Armazenamento local via IndexedDB (100% compatível com navegadores, celulares e tablets)</span>
       <span class="font-semibold text-slate-300">Desenvolvido por Erik Prata</span>
     </div>
   </footer>
 
   <!-- Toast -->
   <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl border text-xs sm:text-sm font-semibold shadow-xl"></div>
+
+  <!-- Modal Instalar Aplicativo no Dispositivo -->
+  <div id="installGuideModal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-xs overflow-y-auto p-4">
+    <div class="max-w-xl mx-auto my-8 bg-bench-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+          <h2 class="text-base sm:text-lg font-bold text-white">Instalar ScaleStash no Dispositivo</h2>
+        </div>
+        <button type="button" onclick="closeInstallModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs sm:text-sm text-slate-300">
+        <p>Você pode instalar o <strong>ScaleStash</strong> como aplicativo na tela inicial do seu <strong>celular, tablet ou computador</strong> para abrir em tela cheia com o ícone do kit de avião.</p>
+
+        <div id="nativeInstallPromptBox" class="hidden bg-emerald-950/50 border border-emerald-500/40 rounded-xl p-3.5 flex items-center justify-between gap-3">
+          <span class="text-emerald-200 text-xs font-medium">Seu navegador suporta instalação direta com um clique!</span>
+          <button type="button" onclick="executeNativeInstall()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0">
+            Instalar Agora
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          <div class="bg-bench-950 border border-slate-800 rounded-xl p-3.5 space-y-1">
+            <h3 class="font-bold text-sky-400 text-xs uppercase tracking-wider">Android (Chrome / Edge / Brave)</h3>
+            <p class="text-xs text-slate-300">1. Acesse o link do <strong>ScaleStash</strong> no navegador.<br>2. Toque no menu <strong>&#8942;</strong> (canto superior direito).<br>3. Selecione <strong>"Instalar aplicativo"</strong> ou <strong>"Adicionar à tela inicial"</strong> e confirme.</p>
+          </div>
+
+          <div class="bg-bench-950 border border-slate-800 rounded-xl p-3.5 space-y-1">
+            <h3 class="font-bold text-sky-400 text-xs uppercase tracking-wider">iPhone e iPad — iOS / iPadOS (Safari)</h3>
+            <p class="text-xs text-slate-300">1. Abra o link do <strong>ScaleStash</strong> no <strong>Safari</strong>.<br>2. Toque no botão <strong>Compartilhar</strong> (quadrado com seta para cima).<br>3. Role para baixo, toque em <strong>"Adicionar à Tela de Início"</strong> e depois em <strong>"Adicionar"</strong>.</p>
+          </div>
+
+          <div class="bg-bench-950 border border-slate-800 rounded-xl p-3.5 space-y-1">
+            <h3 class="font-bold text-sky-400 text-xs uppercase tracking-wider">Computador — Windows / macOS / Linux</h3>
+            <p class="text-xs text-slate-300">No <strong>Chrome</strong> ou <strong>Edge</strong>, clique no ícone de <strong>Instalar</strong> na barra de endereço (lado direito) ou vá em <em>Menu &gt; Salvar e compartilhar &gt; Instalar ScaleStash</em>.</p>
+          </div>
+        </div>
+
+        <div class="bg-amber-950/35 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200">
+          <strong>Dica importante:</strong> Para a instalação PWA funcionar em celulares e tablets, abra o ScaleStash pelo endereço web (como o seu link do <strong>GitHub Pages</strong>). Cada dispositivo/navegador mantém seu próprio banco local salvo.
+        </div>
+
+        <div class="flex justify-end pt-1">
+          <button type="button" onclick="closeInstallModal()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold">Entendi</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal Cadastro / Edição -->
   <div id="itemModal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-xs overflow-y-auto p-4">
@@ -358,6 +438,75 @@
   </div>
 
   <script>
+    // Configuração de PWA (Manifest dinâmico para instalação em celulares, tablets e computadores)
+    let deferredInstallPrompt = null;
+
+    function setupPwaSupport() {
+      const iconHref = document.getElementById('appFavicon')?.getAttribute('href') || '';
+      const startUrl = window.location.protocol === 'file:' ? './scalestash.html' : window.location.href;
+      const manifestObj = {
+        name: 'ScaleStash — Controle de Bancada & Plastimodelismo',
+        short_name: 'ScaleStash',
+        description: 'Controle local de kits, tintas, ferramentas e manuais de plastimodelismo.',
+        start_url: startUrl,
+        display: 'standalone',
+        orientation: 'any',
+        background_color: '#070b12',
+        theme_color: '#0d131f',
+        icons: iconHref ? [
+          {
+            src: iconHref,
+            sizes: '192x192 512x512',
+            type: 'image/svg+xml',
+            purpose: 'any maskable'
+          }
+        ] : []
+      };
+
+      try {
+        const manifestJson = JSON.stringify(manifestObj);
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(manifestJson);
+        document.head.appendChild(manifestLink);
+      } catch (e) {
+        // Ignora caso o navegador restrinja manifest em Data URL
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        document.getElementById('nativeInstallPromptBox')?.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        document.getElementById('nativeInstallPromptBox')?.classList.add('hidden');
+        showToast('ScaleStash instalado no seu dispositivo!', 'success');
+      });
+    }
+
+    function triggerInstallApp() {
+      if (deferredInstallPrompt) {
+        document.getElementById('nativeInstallPromptBox')?.classList.remove('hidden');
+      }
+      document.getElementById('installGuideModal')?.classList.remove('hidden');
+    }
+
+    function closeInstallModal() {
+      document.getElementById('installGuideModal')?.classList.add('hidden');
+    }
+
+    async function executeNativeInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        deferredInstallPrompt = null;
+        closeInstallModal();
+      }
+    }
+
     // Configuração do banco local IndexedDB
     const DB_NAME = 'ScaleStashDB_v1';
     const DB_VERSION = 1;
@@ -1954,10 +2103,13 @@
           <meta charset="UTF-8" />
           <title>${escapeHtml(title)}</title>
           <style>
-            body { font-family: Arial, sans-serif; color: #0f172a; margin: 28px; line-height: 1.45; }
+            body { font-family: Arial, sans-serif; color: #0f172a; margin: 28px; line-height: 1.5; }
             h1 { font-size: 20px; margin: 0 0 4px 0; color: #0f172a; }
             .meta { font-size: 12px; color: #475569; margin-bottom: 18px; }
             h2 { font-size: 15px; margin: 22px 0 8px 0; padding-bottom: 4px; border-bottom: 1px solid #cbd5e1; color: #0369a1; }
+            h3 { font-size: 13px; margin: 12px 0 4px 0; color: #1e293b; }
+            ul { margin: 6px 0 12px 20px; }
+            li { margin-bottom: 5px; }
             table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 12px; }
             th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
             th { background: #f1f5f9; font-weight: bold; }
@@ -2042,25 +2194,42 @@
           <h1>Manual de Instalação e Utilização — ScaleStash</h1>
           <div class="meta">Controle Local de Estoque e Bancada de Plastimodelismo • Desenvolvido por Erik Prata</div>
 
-          <h2>1. Salvando em uma Pasta</h2>
-          <p>Crie uma pasta dedicada no seu computador (por exemplo, <code>Documentos/ScaleStash</code>) e salve nela o arquivo <code>scalestash.html</code>.</p>
-
-          <h2>2. Configurando o Navegador Padrão</h2>
-          <p>Defina o navegador de sua preferência (Google Chrome, Microsoft Edge, Mozilla Firefox ou Brave) como padrão no sistema operacional para arquivos <code>.html</code>. Mantenha sempre o mesmo navegador e caminho de arquivo para acessar o mesmo banco local (<code>IndexedDB</code>).</p>
-
-          <h2>3. Criando Atalho na Área de Trabalho</h2>
+          <h2>1. Como o Banco de Dados Funciona para Cada Modelista</h2>
+          <p>O <strong>ScaleStash</strong> funciona 100% no navegador do próprio usuário, sem depender de servidor de banco de dados central:</p>
           <ul>
+            <li><strong>Banco de dados individual e local:</strong> Os itens cadastrados, imagens de capa e manuais anexados ficam salvos no <strong>IndexedDB</strong> do navegador de cada modelista, enquanto as temáticas personalizadas ficam no <strong>localStorage</strong>.</li>
+            <li><strong>Privacidade e isolamento:</strong> Cada modelista tem o seu próprio acervo salvo no dispositivo e no navegador que ele utiliza. Ninguém acessa os dados de outro modelista e não há custo de hospedagem de banco.</li>
+            <li><strong>Cuidados importantes para os usuários:</strong>
+              <ul>
+                <li>Dados salvos no navegador ficam vinculados ao <strong>domínio/URL</strong> (por exemplo, o endereço do GitHub Pages ou o caminho local do arquivo) e ao <strong>perfil do navegador</strong>.</li>
+                <li>Limpar dados de sites/navegador ou trocar de aparelho/navegador faz com que aquele perfil comece vazio — por isso, o botão <strong>Exportar JSON</strong> e <strong>Importar</strong> é essencial para backups e migrações.</li>
+                <li>Em alguns navegadores, há limite de armazenamento local (geralmente dezenas ou centenas de megabytes, dependendo do espaço livre em disco), então anexar muitos PDFs grandes pode exigir atenção ao espaço disponível.</li>
+              </ul>
+            </li>
+          </ul>
+
+          <h2>2. Como Instalar no Celular, Tablet e Computador (App / PWA)</h2>
+          <p>O ScaleStash possui ícone próprio inspirado em uma caixa de kit de avião e pode ser instalado na tela inicial para abrir como aplicativo:</p>
+          <ul>
+            <li><strong>Android (Google Chrome / Edge / Brave):</strong> Abra o endereço do ScaleStash no navegador, toque no menu <strong>&#8942;</strong> (canto superior direito) e escolha <strong>"Instalar aplicativo"</strong> ou <strong>"Adicionar à tela inicial"</strong>.</li>
+            <li><strong>iPhone e iPad — iOS / iPadOS (Safari):</strong> Abra o endereço do ScaleStash no <strong>Safari</strong>, toque no ícone <strong>Compartilhar</strong> (quadrado com seta para cima), role para baixo e toque em <strong>"Adicionar à Tela de Início"</strong>.</li>
+            <li><strong>Computador (Windows / macOS / Linux via Chrome ou Edge):</strong> Clique no botão <strong>"Instalar App"</strong> na barra superior do ScaleStash ou no ícone de instalação na barra de endereço do navegador.</li>
+          </ul>
+
+          <h2>3. Uso Local em Pasta e Atalho na Área de Trabalho (Computador)</h2>
+          <p>Caso utilize o arquivo <code>scalestash.html</code> offline em uma pasta do computador (como <code>Documentos/ScaleStash</code>):</p>
+          <ul>
+            <li><strong>Navegador Padrão:</strong> Defina o navegador de sua preferência como padrão para arquivos <code>.html</code> e abra sempre pelo mesmo caminho para manter o acesso ao mesmo banco local.</li>
             <li><strong>Windows:</strong> Clique com o botão direito em <code>scalestash.html</code> &gt; <em>Enviar para</em> &gt; <em>Área de trabalho (criar atalho)</em>.</li>
             <li><strong>Linux:</strong> Crie um lançador <code>ScaleStash.desktop</code> na Área de Trabalho apontando para <code>xdg-open "file:///caminho/para/scalestash.html"</code> e aplique <code>chmod +x</code>.</li>
             <li><strong>macOS:</strong> Selecione o arquivo no Finder, pressione <code>Command + Option + Control + T</code> para criar um Alias e mova-o para a Mesa/Desktop.</li>
           </ul>
 
-          <h2>4. Utilizando o Sistema</h2>
+          <h2>4. Utilizando os Recursos do ScaleStash</h2>
           <ul>
-            <li><strong>Cadastro e Edição:</strong> Use <em>Novo Item</em> ou <em>Editar</em> para gerenciar Kits, Tintas, Aerógrafos, Compressores, Pincéis, Ferramentas, Livros e Roteiros/Manuais com valores em <strong>US$</strong>, capa e manuais anexados.</li>
-            <li><strong>Scalemates:</strong> Na aba de Kits, informe o link do <code>scalemates.com</code> e clique em <em>Importar do Link</em> (com suporte a colar o código-fonte HTML caso o navegador bloqueie acesso direto).</li>
-            <li><strong>Temáticas e Status:</strong> Cadastre novas temáticas de kits em <em>Temáticas</em> e acompanhe o estoque por status (incluindo <em>Indisponível</em>) com exportação em <strong>PDF</strong>.</li>
-            <li><strong>Backup:</strong> Utilize <em>Exportar JSON</em> periodicamente para guardar cópias completas com imagens e manuais anexados.</li>
+            <li><strong>Cadastro e Edição:</strong> Use <em>+ Novo Item</em> ou <em>Editar</em> para gerenciar Kits, Tintas, Aerógrafos, Compressores, Pincéis, Ferramentas, Livros e Roteiros/Manuais com valores em <strong>US$</strong>, capa ampliável e manuais PDF anexados.</li>
+            <li><strong>Importação do Scalemates:</strong> Na aba de Kits, informe o link completo do <code>scalemates.com</code> e clique em <em>Importar do Link</em> para preencher dados, baixar a arte da capa e anexar manuais PDF.</li>
+            <li><strong>Temáticas e Relação por Status:</strong> Cadastre novas temáticas em <em>Temáticas</em> e acompanhe o estoque por status (incluindo <em>Indisponível</em>) com exportação direta em <strong>PDF</strong>.</li>
           </ul>
         `
       );
@@ -2069,6 +2238,7 @@
     // Inicialização completa da aplicação
     async function initApp() {
       try {
+        setupPwaSupport();
         allItems = await seedDemoDataIfEmpty();
         loadSubjectTypes();
 
@@ -2092,3 +2262,12 @@
   </script>
 </body>
 </html>
+```
+
+### Resumo das atualizações realizadas no `scalestash.html`:
+1. **Ícone / Favicon estilo caixa de kit de avião Tamiya**:
+   - Exibido na **tela principal** (ao lado do título *ScaleStash*), na **aba / barra de endereço / favoritos do navegador** e como ícone de aplicativo ao salvar na tela inicial de celulares, tablets e computadores.
+2. **Suporte para Instalação em Celulares, Tablets e Computadores (PWA)**:
+   - Inclusão de manifest web dinâmico, meta tags para **Android** e **iOS/iPadOS**, além do botão **Instalar App** no cabeçalho com passo a passo para Android, iPhone/iPad e PC (incluindo disparo nativo quando o navegador liberar o prompt de instalação).
+3. **Manual do Usuário em PDF atualizado**:
+   - Agora começa explicando detalhadamente **como o banco de dados local funciona para cada modelista** (`IndexedDB` / `localStorage`, isolamento por dispositivo/domínio, limites de armazenamento e importância do backup JSON), seguido pelas instruções de **instalação em celulares, tablets e computadores**.
